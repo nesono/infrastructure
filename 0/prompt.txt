@@ -1,0 +1,22 @@
+I am getting a lot of emails every night, due to our backup script:
+
+- All emails from hetzner monitoring for services going down and up again
+
+---
+
+I am getting a lot of emails every night, due to our backup script:
+
+- All emails from hetzner monitoring for services going down and up again
+- A lengthy email containing the output from docker compose down, borgbackup, docker pull, and docker compose up
+
+
+I would like to do the following:
+1. Disable service monitoring on hetzner automatically at the start of the script
+2. Distill a minimal report for docker compose down (i.e. only report details when things fail, otherwise have a single line saying 'docker services stopped - OK' or similar)
+3. Provide the borgmatic output of the backup (that is already concise enough imho)
+4. Distill a minimal report for docker pull (a concise table showing what images have been updated and what have kept their versions - e.g. using three columns, with first column giving the docker image name, second column given the old version, third column giving the new version (empty if not updated)
+5. Enable service monitoring on hetzner after execution (unconditionally)
+
+---
+
+Please create a PR for me to review

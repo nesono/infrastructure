@@ -317,8 +317,11 @@ both operations succeed, Compose applies the images as it brings previously
 running services back up. If the backup or pull fails, the script attempts to
 start the existing containers. Websites, cloud services, and mail remain offline
 until services restart.
-After the restart attempt, the script emails the full run output using the
-`borg-backup` container's configured mail relay and recipient. The subject
+After the restart attempt, the script emails the Borgmatic output, one-line
+Docker stop and start results, and an image update table using the `borg-backup`
+container's configured mail relay and recipient. The table uses short local image
+IDs so it can show changes even when a tag stays the same. An empty new ID means
+the image stayed the same. Failed Docker commands include their diagnostics. The subject
 reports success or failure, and scheduled runs also write their output to
 `/var/log/compose-backup.log`.
 

@@ -2,11 +2,34 @@
 # Run on the production host. All services except Borg are offline during backup.
 set -uo pipefail
 
-compose=(docker compose -f /svc/volumes/docker-compose/docker-compose.yaml)
+compose=(docker compose --ansi never -f /svc/volumes/docker-compose/docker-compose.yaml)
+
+report_command() {
+    local failure_message=$1
+    shift
+    local output
+    if output=$("$@" 2>&1); then
+        return 0
+    fi
+    printf '%s\n%s\n' "$failure_message" "$output" >&2
+    return 1
+}
+
+image_id() {
+    local output
+    if output=$(docker image inspect --format '{{.Id}}' "$1" 2>&1); then
+        printf '%s\n' "${output#sha256:}"
+    elif [[ "$output" == *'No such image:'* || "$output" == *'No such object:'* ]]; then
+        printf '%s\n' '(missing)'
+    else
+        printf 'Cannot inspect image %s\n%s\n' "$1" "$output" >&2
+        return 1
+    fi
+}
 
 restart_services() {
-    echo 'Restarting previously running services...'
-    "${compose[@]}" start --wait --wait-timeout 180 "${services[@]}"
+    report_command 'Docker service recovery failed.' \
+        "${compose[@]}" start --wait --wait-timeout 180 "${services[@]}"
 }
 
 cleanup() {
@@ -15,9 +38,12 @@ cleanup() {
     if [[ -n "$pull_pid" ]]; then
         kill "$pull_pid" 2>/dev/null || true
         wait "$pull_pid" || true
+        echo 'Image pull interrupted before updates could be applied.' >&2
     fi
     if $restart_needed; then
-        if ! restart_services; then
+        if restart_services; then
+            echo 'Existing Docker services restarted - OK'
+        else
             echo 'Restart failed; check docker compose ps and restore services manually.' >&2
             result=1
         fi
@@ -54,13 +80,28 @@ run_maintenance() {
     done <<< "$running"
     [[ ${#services[@]} -gt 0 ]] || { echo 'No running services to back up.' >&2; exit 1; }
 
+    image_names=$("${compose[@]}" config --images | LC_ALL=C sort -u)
+    [[ -n "$image_names" ]] || { echo 'No Compose images found.' >&2; exit 1; }
+    images=()
+    old_ids=()
+    image_width=${#image_header}
+    while IFS= read -r image; do
+        images+=("$image")
+        old_id=$(image_id "$image")
+        old_ids+=("$old_id")
+        if (( ${#image} > image_width )); then
+            image_width=${#image}
+        fi
+    done <<< "$image_names"
+
     restart_needed=true
-    echo 'Stopping applications, then databases...'
     if [[ ${#applications[@]} -gt 0 ]]; then
-        "${compose[@]}" stop --timeout 120 "${applications[@]}"
+        report_command 'Docker application stop failed.' \
+            "${compose[@]}" stop --timeout 120 "${applications[@]}"
     fi
     if [[ ${#databases[@]} -gt 0 ]]; then
-        "${compose[@]}" stop --timeout 120 "${databases[@]}"
+        report_command 'Docker database stop failed.' \
+            "${compose[@]}" stop --timeout 120 "${databases[@]}"
     fi
 
     # Do not archive a database that was killed after its shutdown timeout.
@@ -78,9 +119,9 @@ run_maintenance() {
                 [[ "$status" == 0 ]] || { echo "$service exited with $status; aborting backup." >&2; exit 1; } ;;
         esac
     done <<< "$containers"
+    echo 'Docker services stopped - OK'
 
-    echo 'Pulling Compose images in parallel with the Borg backup...'
-    "${compose[@]}" pull --policy always &
+    "${compose[@]}" pull --policy always > "$report_dir/pull.log" 2>&1 &
     pull_pid=$!
 
     echo 'Creating Borg archive...'
@@ -89,23 +130,35 @@ run_maintenance() {
         export BORG_PASSPHRASE
         exec borgmatic create --verbosity 1 --stats
     '
-    echo 'Borg archive created; waiting for image pulls to finish...'
     if wait "$pull_pid"; then
         pull_pid=
     else
         pull_pid=
         echo 'Image pull failed; starting existing containers without applying image updates.' >&2
+        cat "$report_dir/pull.log" >&2
         exit 1
     fi
 
-    echo 'Starting previously running services with their updated images...'
-    "${compose[@]}" up --detach --wait --wait-timeout 180 --no-deps --pull never "${services[@]}" borg-backup
+    printf '\n%-*s  %-12s  %s\n' "$image_width" "$image_header" 'Old image ID' 'New image ID'
+    for index in "${!images[@]}"; do
+        new_id=$(image_id "${images[index]}")
+        old_id=${old_ids[index]}
+        if [[ "$old_id" == "$new_id" ]]; then
+            new_id=
+        fi
+        printf '%-*s  %-12s  %s\n' "$image_width" "${images[index]}" "${old_id:0:12}" "${new_id:0:12}"
+    done
+
+    report_command 'Docker service startup failed.' \
+        "${compose[@]}" up --detach --wait --wait-timeout 180 --no-deps --pull never "${services[@]}" borg-backup
     restart_needed=false
-    echo 'Nightly maintenance completed; services are running.'
+    printf '\nDocker services started - OK\n'
 }
 
-report=$(mktemp) || exit 1
-trap 'rm -f -- "$report"' EXIT
+image_header='Docker image'
+report_dir=$(mktemp -d) || exit 1
+report=$report_dir/report
+trap 'rm -rf -- "$report_dir"' EXIT
 
 # Keep errexit in the maintenance subprocess and collect both pipeline statuses.
 (

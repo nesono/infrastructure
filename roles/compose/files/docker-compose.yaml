@@ -163,8 +163,11 @@ services:
   rspamd:
     image: rspamd/rspamd:4.3.4
     networks:
-      - rspamd
+      # DNS checks and map updates require outbound access.
+      - mail_external
     configs:
+      - source: rspamd_headers
+        target: /etc/rspamd/local.d/milter_headers.conf
       - source: rspamd_actions
         target: /etc/rspamd/local.d/actions.conf
       - source: rspamd_options
@@ -222,7 +225,6 @@ services:
       - /svc/volumes/acme/certs/mail.nesono.com:/etc/postfix/certs:ro
       - /dev/log:/dev/log
     networks:
-      - rspamd
       - mail_external
       - mail_internal
       - monitoring
@@ -784,8 +786,6 @@ services:
     restart: unless-stopped
 
 networks:
-  rspamd:
-    driver: bridge
   http_external:
     driver: bridge
   mail_external:
@@ -813,6 +813,9 @@ networks:
     internal: true
 
 configs:
+  rspamd_headers:
+    content: |
+      extended_spam_headers = true;
   rspamd_options:
     content: |
       # GTUBE otherwise forces rejection regardless of score thresholds.
@@ -825,7 +828,6 @@ configs:
       greylist = null;
 
 volumes:
-  rspamd_data:
   borgmatic_config:
     driver: local
     driver_opts:
@@ -887,6 +889,12 @@ volumes:
       o: bind
       type: none
       device: /svc/volumes/mysql_mail_init_db
+  rspamd_data:
+    driver: local
+    driver_opts:
+      o: bind
+      type: none
+      device: /svc/volumes/rspamd_data
   spamass_vhome:
     driver: local
     driver_opts:

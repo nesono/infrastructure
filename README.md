@@ -24,7 +24,7 @@ The service definitions, image tags, mounts, networks, and secrets are in
 
 The `mail_nesono_com` HTTP service requests certificates for the mail hostnames.
 Postfix and Dovecot mount the resulting certificates. Postfix runs SpamAssassin, OpenDKIM, and
-OpenDMARC in its own image and connects to Rspamd over a dedicated bridge.
+OpenDMARC in its own image and connects to Rspamd over the `mail_external` bridge.
 
 ## Configuration and persistent data
 
@@ -372,10 +372,18 @@ Existing installations do not need to repeat setup on every deployment.
 ### Check Rspamd
 
 Postfix sends inbound SMTP mail to Rspamd before its local milters. Rspamd
-logs scores with rejection, greylisting, and spam headers disabled by score.
+adds `X-Spamd-Result` with the score and matching rules to external mail, plus
+`X-Rspamd-Server`, `X-Rspamd-Queue-Id`, and `X-Rspamd-Action`. These headers are
+independent of score-based rejection, greylisting, and spam tagging, which
+remain disabled. In `[6.00 / nan]`, 6.00 is the score and `nan` means there is
+no rejection threshold. Local and authenticated mail skip extended headers by default.
 GTUBE handling is disabled in Rspamd so the existing SpamAssassin policy
 still handles that test. Postfix accepts mail for further processing if the
 Rspamd connection fails. No Rspamd ports are published on the host.
+
+Run the provision tasks before first startup to create `/svc/volumes/rspamd_data`
+with the image user’s UID and GID (11333). Borgmatic includes this directory in
+its existing backup of `/svc/volumes`.
 
 ```sh
 dc exec rspamd rspamadm configtest

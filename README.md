@@ -23,8 +23,8 @@ The service definitions, image tags, mounts, networks, and secrets are in
 | Host protection and backups | Fail2ban, Borgmatic |
 
 The `mail_nesono_com` HTTP service requests certificates for the mail hostnames.
-Postfix and Dovecot mount the resulting certificates. There is no separate
-milter service: the milters run in the custom Postfix image.
+Postfix and Dovecot mount the resulting certificates. Postfix runs SpamAssassin, OpenDKIM, and
+OpenDMARC in its own image and connects to Rspamd over a dedicated bridge.
 
 ## Configuration and persistent data
 
@@ -368,6 +368,25 @@ accounts still require them.
 For an initial PostfixAdmin administrator, use its `setup.php` page and the
 setup-password hash from `secrets/secret_postfixadmin_setup_password.txt`.
 Existing installations do not need to repeat setup on every deployment.
+
+### Check Rspamd
+
+Postfix sends inbound SMTP mail to Rspamd before its local milters. Rspamd
+logs scores with rejection, greylisting, and spam headers disabled by score.
+GTUBE handling is disabled in Rspamd so the existing SpamAssassin policy
+still handles that test. Postfix accepts mail for further processing if the
+Rspamd connection fails. No Rspamd ports are published on the host.
+
+```sh
+dc exec rspamd rspamadm configtest
+dc exec postfix postconf smtpd_milters milter_default_action
+dc logs --tail 100 rspamd
+```
+
+Look for `inet:rspamd:11332` followed by the three local sockets. After an
+inbound delivery, match the message ID in the Rspamd logs to confirm scanning.
+To roll back, revert the Compose changes and recreate Postfix before removing
+the Rspamd service.
 
 ### Connect to the mail database
 

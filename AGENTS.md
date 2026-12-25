@@ -4,10 +4,10 @@
 
 Unless told differently, please do the following by default:
 - Don't use worktrees for new tasks - use only one checkout
-- Use Entire Trails for planning, discussion, review, and merges in this repository. Keep GitHub as the Git host and GitHub Actions as the CI provider.
+- Use Entire Trails for planning, discussion, and review in this repository. Keep GitHub as the Git host and GitHub Actions as the CI provider.
 - Check for existing work with `entire trail list --project gh/nesono --repo gh/nesono/infrastructure` and check related GitHub issues. Reuse an existing Trail when applicable. Otherwise create a Trail for the task and link its branch.
-- Use `entire trail ci-pr` on the linked branch to create or reuse the GitHub PR for CI. Verify the checks and share the Entire change link for review.
-- Address feedback in Entire. When the user requests a merge, use `entire trail merge` after checking the merge gates.
+- Use `entire trail ci-pr` on the linked branch to create or reuse the GitHub PR for CI and squash merging. Verify the checks and share the Entire change link for review.
+- Address feedback in Entire. When the user requests a merge, verify the Entire review and merge gates, confirm GitHub Actions passed on the reviewed commit, then run `gh pr merge <number> --squash --match-head-commit <reviewed-sha>`. This preserves linear history on `main`. Do not use `entire trail merge`.
 
 ## Implementation Guidelines
 

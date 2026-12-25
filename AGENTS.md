@@ -12,6 +12,7 @@ Ask for details if you encouter ambiguity from the task or when assessing the pl
 Always make minimal implementations, don't try to second guess anything to expand the scope of what's being asked of you.
 Make the PRs digestable for humans.
 Make each PR possible to deploy and verify.
+Add tests to each PR as much as feasible - ask if in doubt - and add it to GitHub actions for ensuring green main at all times.
 
 ## Pre-Push Checks
 

@@ -4,7 +4,10 @@
 
 Unless told differently, please do the following by default:
 - Don't use worktrees for new tasks - use only one checkout
-- Create a PR for the user to review
+- Use Entire Trails for planning, discussion, review, and merges in this repository. Keep GitHub as the Git host and GitHub Actions as the CI provider.
+- Check for existing work with `entire trail list --project gh/nesono --repo gh/nesono/infrastructure` and check related GitHub issues. Reuse an existing Trail when applicable. Otherwise create a Trail for the task and link its branch.
+- Use `entire trail ci-pr` on the linked branch to create or reuse the GitHub PR for CI. Verify the checks and share the Entire change link for review.
+- Address feedback in Entire. When the user requests a merge, use `entire trail merge` after checking the merge gates.
 
 ## Implementation Guidelines
 
@@ -12,12 +15,10 @@ Unless told differently, please do the following by default:
 
 Ask for details if you encouter ambiguity from the task or when assessing the plan and implementation.
 Always make minimal implementations, don't try to second guess anything to expand the scope of what's being asked of you.
-Make the PRs digestable for humans.
-Make each PR possible to deploy and verify.
-Add tests to each PR as much as feasible - ask if in doubt - and add it to GitHub actions for ensuring green main at all times.
+Keep each change small enough to review, deploy, and verify independently.
+Add tests where feasible and run them in GitHub Actions. Ask if in doubt.
 
-Fore any work, check if there are existing issues/tickets that address those, and if there are none, propose to add a GitHub issue.
-Make sure to keep the issues up to date and close them if work has been done.
+Keep Trails and related GitHub issues up to date. Close each when its acceptance criteria are met, including any required deployment or evaluation.
 
 ### Ansible Structure
 

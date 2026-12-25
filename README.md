@@ -450,9 +450,18 @@ nice -n 15 python3 /root/rspamd-inventory.py < /root/rspamd-mailboxes
 
 The scan requires both `.Archive` (potential ham) and `.Junk` (potential spam)
 with `cur` and `new` directories. It skips deleted messages, non-files, empty
-bodies and messages over 1 MiB. A missing folder, concurrent removal or more
-than 100,000 entries aborts the scan. Retry off-peak with fewer mailboxes if
-needed. Separate runs cannot detect conflicts between batches.
+bodies and messages over 1 MiB. Run off-peak. A missing folder or concurrent
+removal can abort the scan.
+
+By default the scan covers all entries in the selected mailboxes. It processes
+one mailbox at a time and shares a temporary SQLite index of body hashes and
+labels across them. Allow temporary disk space for the index. SQLite removes
+it when the connection closes. Rerunning starts a fresh scan. Separate runs
+cannot detect conflicting labels across batches.
+
+To set an optional safety limit, add `--max-files 250000` after the script name.
+The limit includes skipped entries across all selected mailboxes. Exceeding it
+stops the scan without reporting partial counts. Raise or omit the limit to retry.
 
 - `candidates` counts distinct bodies per label after excluding bodies seen
   under both labels. Matching ignores outer headers and normalizes line endings.

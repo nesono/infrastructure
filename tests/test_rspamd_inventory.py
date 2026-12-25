@@ -57,8 +57,35 @@ class InventoryTest(unittest.TestCase):
             result["skipped"],
             {"deleted": 1, "non_file": 1, "oversize": 1, "empty_or_malformed": 1},
         )
-        with patch.object(inventory, "MAX_FILES", 2), self.assertRaises(ValueError):
-            inventory.inventory(self.root, self.accounts)
+        self.assertEqual(
+            inventory.inventory(self.root, self.accounts, max_files=4), result
+        )
+        for limit in (-1, 0, 3):
+            with self.assertRaises(ValueError):
+                inventory.inventory(self.root, self.accounts, max_files=limit)
+
+    def test_large_combined_inventory(self):
+        # Stream synthetic fingerprints through the real SQLite index without
+        # creating a hundred thousand fixture files on every CI run.
+        def entries(_account, name):
+            offset = 0 if name == ".Archive" else 50_000
+            for number in range(offset, offset + 50_001):
+                yield None, number.to_bytes(32, "big")
+
+        def digest(_folder, entry, _skipped):
+            return entry
+
+        with (
+            patch.object(inventory, "entries_for", entries),
+            patch.object(inventory, "fingerprint", digest),
+        ):
+            result = inventory.inventory(self.root, self.accounts)
+        self.assertEqual(result["scanned"], 200_004)
+        self.assertEqual(result["skipped"], {"duplicates": 100_002})
+        self.assertEqual(result["conflicting_bodies"], 1)
+        self.assertEqual(result["candidates"], {"ham": 50_000, "spam": 50_000})
+        self.assertEqual(result["proposed_training_per_class"], 45_000)
+        self.assertEqual(result["proposed_holdout_per_class"], 5_000)
 
     def test_selection_fails_closed(self):
         for invalid in ([], ["../outside@example.test"], self.accounts * 2):

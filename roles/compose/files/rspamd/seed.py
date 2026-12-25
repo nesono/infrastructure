@@ -142,10 +142,13 @@ def previous(key):
 
 
 def message(db, mailboxes, label, digest):
-    index, part, filename = db.execute(
+    row = db.execute(
         "SELECT mailbox,part,filename FROM samples WHERE label=? AND digest=?",
         (label, digest),
     ).fetchone()
+    if row is None:
+        raise SeedError("Message missing")
+    index, part, filename = row
     folder = ".Junk" if label == "spam" else ".Archive"
     with (
         directory(None, MAIL_ROOT) as root,
@@ -315,7 +318,18 @@ if __name__ == "__main__":
             )
     except SeedError as error:
         sys.exit(f"Seed stopped. {error}.")
-    except (OSError, ValueError, TypeError, sqlite3.Error, subprocess.SubprocessError):
+    except (subprocess.CalledProcessError, subprocess.TimeoutExpired) as error:
+        command = error.cmd[4:]
+        step = command[3] if command[0] == "exec" else command[0]
+        reason = (
+            "timeout"
+            if isinstance(error, subprocess.TimeoutExpired)
+            else f"exit code {error.returncode}"
+        )
+        sys.exit(
+            f"Seed stopped during Docker Compose {step} ({reason}). Check Redis counts before retrying."
+        )
+    except (OSError, ValueError, sqlite3.Error):
         sys.exit(
             "Seed stopped. Check selection, plan, snapshot, Docker and Redis counts before retrying."
         )

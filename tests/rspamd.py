@@ -165,6 +165,7 @@ def check_feedback():
 def check_seed():
     import hashlib
     import sys
+    from unittest import TestCase
     from unittest.mock import patch
 
     sys.path.insert(0, str(Path("roles/compose/files/rspamd").resolve()))
@@ -203,6 +204,29 @@ def check_seed():
     batch = json.loads(plan.read_text())
     assert [len(batch["train"][label]) for label in seed.LABELS] == [3, 1]
     token = hashlib.sha256(plan.read_bytes()).hexdigest()[:16]
+    rejected = TestCase().assertRaisesRegex
+    with rejected(seed.SeedError, "Wrong plan"):
+        invoke("wrong")
+    with (
+        patch.object(seed, "previous", return_value="ham"),
+        rejected(seed.SeedError, "Holdout changed"),
+    ):
+        invoke(token)
+    with (
+        patch.object(seed, "counts", return_value={"spam": 2, "ham": 3}),
+        rejected(seed.SeedError, "changed baseline"),
+    ):
+        invoke(token)
+    backup = seed.STATE / "dump.rdb"
+    backup.touch()
+    with rejected(seed.SeedError, "Check snapshot"):
+        invoke(token)
+    backup.unlink()
+    accounts.append("other@example.org")
+    with rejected(seed.SeedError, "Selection changed"):
+        seed.execute(None, accounts, token)
+    accounts.pop()
+    assert counts() == ["1", "3"]
     real = seed.learn
 
     def interrupt(*args):
@@ -214,6 +238,17 @@ def check_seed():
             invoke(token)
         except InterruptedError:
             pass
+    assert counts() == ["2", "3"]
+    with (
+        patch.object(seed, "counts", return_value={"spam": 3, "ham": 3}),
+        rejected(seed.SeedError, "Unexpected learning result"),
+    ):
+        invoke(token)
+    with (
+        patch.object(seed, "message", return_value=b"changed"),
+        rejected(seed.SeedError, "Message changed"),
+    ):
+        invoke(token)
     assert counts() == ["2", "3"]
     invoke(token)
     invoke(token)

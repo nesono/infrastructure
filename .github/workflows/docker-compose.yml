@@ -10,4 +10,5 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v6
+      - run: python3 -m unittest discover -s tests -p test_rspamd_inventory.py
       - run: python3 tests/rspamd.py

@@ -428,6 +428,43 @@ counts. An unexpected shutdown can lose samples since the last snapshot.
 Run `python3 tests/rspamd.py` from the repository root with Docker to exercise
 learning and snapshot recovery on disposable volumes using synthetic mail.
 
+### Preview historical Rspamd training samples
+
+This one-time inventory reads selected Maildirs and reports aggregate counts.
+It has no training mode, makes no Redis calls and does not change messages.
+From the repository root, copy only the inventory script to the server.
+
+```sh
+ansible -i production/hosts green -m ansible.builtin.copy \
+  -a 'src=roles/compose/files/rspamd/inventory.py dest=/root/rspamd-inventory.py mode=0700'
+```
+
+On the server, put one exact mailbox address per line in a root-only file
+`/root/rspamd-mailboxes` outside the repository. Use mailbox names as stored
+under `/svc/volumes/mail`. Aliases and wildcards are not expanded. Start with
+one mailbox, then rerun with the selected set to detect overlap across accounts.
+
+```sh
+nice -n 15 python3 /root/rspamd-inventory.py < /root/rspamd-mailboxes
+```
+
+The scan requires both `.Archive` (potential ham) and `.Junk` (potential spam)
+with `cur` and `new` directories. It skips deleted messages, non-files, empty
+bodies and messages over 1 MiB. A missing folder, concurrent removal or more
+than 100,000 entries aborts the scan. Retry off-peak with fewer mailboxes if
+needed. Separate runs cannot detect conflicts between batches.
+
+- `candidates` counts distinct bodies per label after excluding bodies seen
+  under both labels. Matching ignores outer headers and normalizes line endings.
+- `conflicting_bodies` counts those ambiguous bodies once. Inspect folder quality
+  and automatic filing rules privately before trusting either label.
+- The proposal uses equal class sizes and reserves 10% of the smaller class
+  (rounded up) for validation. It does not select or persist any samples.
+  Counts can include mail already learned by Rspamd.
+
+Keep addresses, message contents and the selection file out of Git and issues.
+Only share the aggregate report. Training and validation are separate steps.
+
 ### Verify IMAP training feedback
 
 All authenticated mailboxes can correct the shared Bayesian model. Moving or

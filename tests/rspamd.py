@@ -129,7 +129,7 @@ def check_feedback():
     )
     with imaplib.IMAP4("127.0.0.1", port, timeout=10) as client:
         client.login("tester", "test")
-        for folder in ("Junk", "Archive"):
+        for folder in ("Junk", "Archive", "Projects", "Trash", "Drafts", "Sent"):
             assert client.create(folder)[0] == "OK"
         assert client.append("Junk", None, None, message)[0] == "OK"
 
@@ -138,13 +138,23 @@ def check_feedback():
             uid = client.uid("SEARCH", None, "ALL")[1][0]
             assert client.uid("MOVE", uid, dest)[0] == "OK"
 
-        move("Junk", "Archive")
-        move("Archive", "INBOX")
         assert counts() == ["1", "1"], counts()
-        move("INBOX", "Junk")
-        assert counts() == ["2", "1"], counts()
-        move("Junk", "INBOX")
-        assert counts() == ["1", "2"], counts()
+        move("Junk", "Trash")
+        assert counts() == ["1", "1"], counts()
+        move("Trash", "INBOX")
+        move("INBOX", "Archive")
+        assert counts() == ["1", "1"], counts()
+        move("Archive", "Junk")
+        for folder in ("Trash", "Drafts", "Sent"):
+            move("Junk", folder)
+            assert counts() == ["2", "1"], counts()
+            move(folder, "Junk")
+        for folder in ("Archive", "Projects", "INBOX"):
+            assert counts() == ["2", "1"], counts()
+            move("Junk", folder)
+            assert counts() == ["1", "2"], counts()
+            if folder != "INBOX":
+                move(folder, "Junk")
         # A scanner outage must not prevent filing the message.
         compose("stop", "rspamd")
         move("INBOX", "Junk")

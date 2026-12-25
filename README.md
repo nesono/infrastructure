@@ -431,7 +431,10 @@ learning and snapshot recovery on disposable volumes using synthetic mail.
 
 All authenticated mailboxes can correct the shared Bayesian model. Moving or
 copying a message into `Junk` from another folder trains spam. Moving or
-copying it from `Junk` to `INBOX` trains ham. Direct IMAP uploads, flag changes,
+copying it from `Junk` to `INBOX`, `Archive` or a custom mailbox trains ham
+and corrects any prior spam label. Destinations `Trash`, `Drafts`, `Sent`
+and `Junk` itself are excluded from ham training. Filing directly from
+`INBOX` to `Archive` does not train the model. Direct IMAP uploads, flag changes,
 LMTP delivery and server-side Sieve filing do not trigger these hooks. Client
 rules issuing the same IMAP commands as a user do trigger them.
 

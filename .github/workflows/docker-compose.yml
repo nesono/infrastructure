@@ -1,0 +1,13 @@
+name: docker-compose
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+jobs:
+  rspamd:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - run: python3 tests/rspamd.py

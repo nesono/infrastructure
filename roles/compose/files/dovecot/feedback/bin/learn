@@ -1,0 +1,8 @@
+#!/bin/sh
+case "$1" in
+  spam|ham) ;;
+  *) exit 1 ;;
+esac
+exec /usr/bin/curl -q --silent --show-error --fail --max-time 3 \
+  --unix-socket /run/feedback/controller.sock --output /dev/null \
+  --data-binary @- "http://localhost/learn$1"

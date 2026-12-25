@@ -49,6 +49,7 @@ assert services["dovecot"]["image"] == "dovecot/dovecot:2.4.5-root"
 with tempfile.TemporaryDirectory(prefix="mail-security-") as directory:
     temp = Path(directory)
     shutil.copy(ROLE / "files/dovecot/dovecot.conf", temp / "dovecot.conf")
+    shutil.copytree(ROLE / "files/dovecot/feedback", temp / "feedback")
     # Only the fixture exposes LMTP over TCP; production keeps its UNIX socket.
     with (temp / "dovecot.conf").open("a") as f:
         f.write("\nservice lmtp {\n  inet_listener fixture {\n    port = 24\n  }\n}\n")
@@ -98,6 +99,7 @@ INSERT INTO mailbox VALUES ('test@example.test', '{password}',
             return client
 
         client = wait_for(login)
+        assert client.create("Junk")[0] == "OK"
         client.logout()
         print("Dovecot: TLS IMAP and SQL password authentication passed", flush=True)
 

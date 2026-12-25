@@ -1,5 +1,6 @@
 """Exercise the deployment's Bayes configuration with disposable Docker volumes."""
 
+import imaplib
 import json
 import subprocess
 import tempfile
@@ -27,6 +28,38 @@ configs = {
     for name, cfg in source["configs"].items()
     if name.startswith("rspamd_")
 }
+# Use the production mailbox definitions and feedback plugins with disposable
+# local authentication. Keep the listener on loopback and omit production SQL.
+dovecot = source["services"]["dovecot"]
+files = Path("roles/compose/files/dovecot").resolve()
+configs["imap_test"] = {
+    "content": (files / "dovecot.conf").read_text().split("protocols =", 1)[0]
+    + """
+protocols = imap
+ssl = no
+auth_allow_cleartext = yes
+mail_home = /srv/mail/%{user}
+mail_uid = 3000
+mail_gid = 8
+log_path = /dev/stderr
+passdb static {
+  password = test
+}
+userdb static {
+}
+"""
+}
+services["dovecot"] = {
+    "image": dovecot["image"],
+    "entrypoint": ["dovecot", "-F", "-c", "/etc/dovecot/test.conf"],
+    "configs": [{"source": "imap_test", "target": "/etc/dovecot/test.conf"}],
+    "ports": ["127.0.0.1::143"],
+    "tmpfs": ["/srv/mail:uid=3000,gid=8,mode=0700"],
+    "volumes": [
+        f"{files}/feedback:/etc/dovecot/feedback:ro",
+        next(v for v in dovecot["volumes"] if v["source"] == "rspamd_feedback"),
+    ],
+}
 # Force decisive scores independently of live DNS lists, only in the test stack.
 configs["rspamd_verdict"]["content"] += """
 for name, score in pairs({TEST_SPAM = 50, TEST_HAM = -50}) do
@@ -39,7 +72,13 @@ end
 stack = {
     "services": services,
     "configs": configs,
-    "volumes": {"redis_rspamd_data": {}, "rspamd_data": {}},
+    "volumes": {
+        "redis_rspamd_data": {},
+        "rspamd_data": {},
+        "rspamd_feedback": {
+            "driver_opts": source["volumes"]["rspamd_feedback"]["driver_opts"]
+        },
+    },
     "networks": {"mail_external": {}, "rspamd_internal": {"internal": True}},
 }
 
@@ -81,6 +120,48 @@ def counts():
     return redis("HMGET", "RS", "learns_spam", "learns_ham").splitlines()
 
 
+def check_feedback():
+    port = int(compose("port", "dovecot", "143").split(":")[-1])
+    message = (
+        b"From: sender@example.org\r\nSubject: Rehearsal\r\n\r\n"
+        b"The rehearsal runs late again and we have some more time to adjust "
+        b"our favourite phrases before the concert starts tomorrow."
+    )
+    with imaplib.IMAP4("127.0.0.1", port, timeout=10) as client:
+        client.login("tester", "test")
+        for folder in ("Junk", "Archive", "Projects", "Trash", "Drafts", "Sent"):
+            assert client.create(folder)[0] == "OK"
+        assert client.append("Junk", None, None, message)[0] == "OK"
+
+        def move(src, dest):
+            assert client.select(src)[1] == [b"1"]
+            uid = client.uid("SEARCH", None, "ALL")[1][0]
+            assert client.uid("MOVE", uid, dest)[0] == "OK"
+
+        assert counts() == ["1", "1"], counts()
+        move("Junk", "Trash")
+        assert counts() == ["1", "1"], counts()
+        move("Trash", "INBOX")
+        move("INBOX", "Archive")
+        assert counts() == ["1", "1"], counts()
+        move("Archive", "Junk")
+        for folder in ("Trash", "Drafts", "Sent"):
+            move("Junk", folder)
+            assert counts() == ["2", "1"], counts()
+            move(folder, "Junk")
+        for folder in ("Archive", "Projects", "INBOX"):
+            assert counts() == ["2", "1"], counts()
+            move("Junk", folder)
+            assert counts() == ["1", "2"], counts()
+            if folder != "INBOX":
+                move(folder, "Junk")
+        # A scanner outage must not prevent filing the message.
+        compose("stop", "rspamd")
+        move("INBOX", "Junk")
+        assert client.select("Junk")[1] == [b"1"]
+        assert counts() == ["1", "2"], counts()
+
+
 with tempfile.TemporaryDirectory(prefix="bayes") as directory:
     path = Path(directory) / "compose.json"
     path.write_text(json.dumps(stack))
@@ -104,6 +185,7 @@ with tempfile.TemporaryDirectory(prefix="bayes") as directory:
             "Please review the attached minutes before our monthly planning meeting on Wednesday afternoon in the conference room",
         )
         assert counts() == ["1", "1"], counts()
+        check_feedback()
         redis("SAVE")
         # Reload a copy into an empty data volume.
         snapshot = str(Path(directory) / "dump.rdb")
@@ -112,6 +194,9 @@ with tempfile.TemporaryDirectory(prefix="bayes") as directory:
         compose("create", "redis_rspamd")
         compose("cp", snapshot, "redis_rspamd:/data/dump.rdb")
         compose("up", "-d", "--wait", "redis_rspamd")
-        assert counts() == ["1", "1"], counts()
+        assert counts() == ["1", "2"], counts()
+    except Exception:
+        print(compose("logs", "--tail", "15", "dovecot", "rspamd"))
+        raise
     finally:
         compose("down", "-v")

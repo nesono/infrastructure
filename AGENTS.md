@@ -29,3 +29,8 @@ Follow the existing Ansible structure and add new targets where appropriate with
 Check if we need / could use a changed .pre-commit-config.yaml that would cover any new or existing files better - make sure we don't install contradicting rules / tools.
 Test if the changes work locally as much as possible. Note that the target is a x86_64 Linux machine, so your local tests might be limited depending on what machine we are on.
 Provide a concise description
+
+<!-- entire-agent:begin -->
+Read .entire/agent-guide.md for this repository's workflow, source inspection, and verification guidance.
+@.entire/agent-guide.md
+<!-- entire-agent:end -->

@@ -139,6 +139,7 @@ services:
       - "0.0.0.0:4190:4190" # Managesieve
     volumes:
       - dovecot:/etc/dovecot:ro
+      - rspamd_feedback:/run/feedback:ro
       - mail:/srv/mail
       - /svc/volumes/acme/certs/mail.nesono.com:/etc/dovecot_certs:ro
       - mail_spool:/var/spool/mail
@@ -184,6 +185,8 @@ services:
       - mail_external
       - rspamd_internal
     configs:
+      - source: rspamd_controller
+        target: /etc/rspamd/override.d/worker-controller.inc
       - source: rspamd_bayes
         target: /etc/rspamd/local.d/classifier-bayes.conf
       - source: rspamd_verdict
@@ -196,6 +199,7 @@ services:
         target: /etc/rspamd/local.d/options.inc
     volumes:
       - rspamd_data:/var/lib/rspamd
+      - rspamd_feedback:/run/feedback
     restart: unless-stopped
 
   # Postfix SMTP server (unified with milters since 2026-04-04)
@@ -837,6 +841,9 @@ networks:
     internal: true
 
 configs:
+  rspamd_controller:
+    content: |
+      bind_socket = ["127.0.0.1:11334", "/run/feedback/controller.sock mode=0660"];
   rspamd_bayes:
     content: |
       servers = "redis_rspamd:6379";
@@ -935,6 +942,14 @@ volumes:
       o: bind
       type: none
       device: /svc/volumes/mysql_mail_init_db
+  # Only Dovecot and Rspamd share this transient socket directory.
+  rspamd_feedback:
+    driver: local
+    driver_opts:
+      type: tmpfs
+      device: tmpfs
+      # Setgid gives the socket Dovecot's mail group without granting directory writes.
+      o: "uid=11333,gid=8,mode=2710,size=1m"
   redis_rspamd_data:
     driver: local
     driver_opts:

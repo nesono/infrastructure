@@ -188,6 +188,18 @@
     - nginx.tmpl
   tags: [provision]
 
+- name: Install IMAP feedback scripts before loading the Dovecot configuration
+  ansible.builtin.copy:
+    src: dovecot/feedback/
+    dest: /svc/volumes/dovecot/feedback/
+    owner: 0
+    group: 0
+    mode: preserve
+    directory_mode: "0755"
+  notify:
+    - Refresh Dovecot
+  tags: [hot_compose]
+
 - name: Copy dovecot configuration
   ansible.builtin.copy:
     src: dovecot/dovecot.conf

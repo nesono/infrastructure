@@ -406,7 +406,7 @@ Only Rspamd shares the dedicated Redis network.
 The classifier is shared across mailboxes. It learns from queued external mail
 scoring at least 15 with multiple positive signals, or at most -3 for ham.
 Balance and duplicate checks can skip eligible samples. Authenticated and local
-mail are excluded. Moving mail to Junk does not train this classifier.
+mail are excluded from automatic scoring-based training.
 
 ```sh
 dc exec redis_rspamd redis-cli ping
@@ -416,7 +416,7 @@ dc logs --tail 500 rspamd | grep autolearn
 
 Look for increasing learned counts over time. Scoring needs at least 200 samples
 of each class. The training thresholds do not change delivery actions. To pause
-learning, remove the `autolearn` block and redeploy, retaining the Redis data.
+automatic learning, remove the `autolearn` block and redeploy, retaining the Redis data.
 
 Redis snapshots changed data to `dump.rdb` about once a minute. To restore,
 stop Rspamd and its dedicated Redis service, preserve the current snapshot,
@@ -426,6 +426,28 @@ counts. An unexpected shutdown can lose samples since the last snapshot.
 
 Run `python3 tests/rspamd.py` from the repository root with Docker to exercise
 learning and snapshot recovery on disposable volumes using synthetic mail.
+
+### Verify IMAP training feedback
+
+All authenticated mailboxes can correct the shared Bayesian model. Moving or
+copying a message into `Junk` from another folder trains spam. Moving or
+copying it from `Junk` to `INBOX` trains ham. Direct IMAP uploads, flag changes,
+LMTP delivery and server-side Sieve filing do not trigger these hooks. Client
+rules issuing the same IMAP commands as a user do trigger them.
+
+Deploy with `hot_compose` once Redis has been provisioned. Dovecot and Rspamd
+are recreated to share a temporary controller socket. The socket grants
+controller access to Dovecot's mail group. The administrator scripts allow
+only the two training operations. The controller TCP listener is loopback-only.
+
+Check `dc exec rspamd rspamc stat | grep BAYES` before and after correcting
+a misclassified message. Counts can take time to refresh and duplicate samples
+may be skipped. Check Dovecot logs for pipe errors. Feedback is synchronous
+with a three-second HTTP timeout. Failed training does not prevent the move
+and is not retried. SpamAssassin's existing training continues independently.
+
+To pause feedback, remove `!include feedback/feedback.conf` from the Dovecot
+configuration and redeploy. Existing training data remains in Redis.
 
 ### Connect to the mail database
 

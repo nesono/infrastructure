@@ -1,0 +1,321 @@
+#!/usr/bin/env python3
+"""One-time, opt-in Bayes bootstrap from selected Maildirs."""
+
+import argparse
+import fcntl
+import hashlib
+import json
+import os
+import sqlite3
+import subprocess
+import sys
+import tempfile
+from collections import Counter
+from contextlib import contextmanager
+from pathlib import Path
+
+from inventory import MAIL_ROOT, directory, fingerprint, inventory, read_file
+
+LIVE = "/svc/volumes/docker-compose/docker-compose.yaml"
+STATE = Path("/root/rspamd-seed")
+LABELS = ("spam", "ham")
+
+
+class SeedError(Exception):
+    """An operator-facing error without message or mailbox data."""
+
+
+def compose(stack, *args, raw=b""):
+    return (
+        subprocess.run(
+            ["docker", "compose", "-f", str(stack), *args],
+            env={k: v for k, v in os.environ.items() if k != "COMPOSE_PROJECT_NAME"},
+            input=raw,
+            capture_output=True,
+            check=True,
+            timeout=120,
+        )
+        .stdout.decode()
+        .strip()
+    )
+
+
+def redis(stack, *args):
+    return compose(
+        stack, "exec", "-T", "redis_rspamd", "redis-cli", "-e", "--raw", *args
+    )
+
+
+def counts():
+    return {
+        label: int(redis(LIVE, "HGET", "RS", "learns_" + label) or 0)
+        for label in LABELS
+    }
+
+
+def learn(stack, label, raw):
+    compose(
+        stack,
+        "exec",
+        "-T",
+        "rspamd",
+        "rspamc",
+        "-h",
+        "127.0.0.1:11334",
+        "learn_" + label,
+        raw=raw,
+    )
+
+
+@contextmanager
+def probe():
+    # Let the deployed tokenizer compute cache IDs without sending any mail
+    # to the live controller. Only the two scratch services share this network.
+    services = json.loads(compose(LIVE, "config", "--format", "json"))["services"]
+    stack = {
+        "services": {
+            name: {"image": services[name]["image"], "logging": {"driver": "none"}}
+            for name in ("redis_rspamd", "rspamd")
+        },
+        "networks": {"default": {"internal": True}},
+        "configs": {"bayes": {"content": 'servers = "redis_rspamd:6379";'}},
+    }
+    stack["services"]["redis_rspamd"].update(
+        command=["redis-server", "--save", ""], tmpfs=["/data"]
+    )
+    stack["services"]["rspamd"].update(
+        configs=[
+            {"source": "bayes", "target": "/etc/rspamd/local.d/classifier-bayes.conf"}
+        ],
+        healthcheck={
+            "test": ["CMD", "rspamc", "stat"],
+            "interval": "2s",
+            "retries": 30,
+        },
+    )
+    with tempfile.TemporaryDirectory(prefix="seed") as tmp:
+        path = Path(tmp) / "compose.json"
+        stack["name"] = "seed" + os.urandom(8).hex()
+        path.write_text(json.dumps(stack))
+        try:
+            compose(path, "up", "-d", "--wait", "--wait-timeout", "80")
+            yield path
+        finally:
+            compose(path, "down", "-v")
+
+
+def cache_id(path, raw):
+    learn(path, "spam", raw)
+    # Only the disposable Redis ever has its cache cleared.
+    key = redis(
+        path,
+        "EVAL",
+        """
+        local ids = redis.call('HKEYS','learned_ids')
+        if #ids == 0 then return '' end
+        if #ids ~= 1 then return redis.error_reply('unexpected cache') end
+        redis.call('DEL','learned_ids')
+        return ids[1]
+    """,
+        "0",
+    )
+    return key
+
+
+def previous(key):
+    return redis(
+        LIVE,
+        "EVAL_RO",
+        """
+        local id = ARGV[1]
+        for i=0,5 do
+            local value = redis.call('HGET','learned_ids'..string.rep('X',i),id)
+            if value == '1' then return 'spam' end
+            if value == '0' then return 'ham' end
+            if value then return redis.error_reply('unknown label') end
+        end
+        return ''
+    """,
+        "0",
+        key,
+    )
+
+
+def message(db, mailboxes, label, digest):
+    index, part, filename = db.execute(
+        "SELECT mailbox,part,filename FROM samples WHERE label=? AND digest=?",
+        (label, digest),
+    ).fetchone()
+    folder = ".Junk" if label == "spam" else ".Archive"
+    with (
+        directory(None, MAIL_ROOT) as root,
+        directory(root, mailboxes[index]) as account,
+        directory(account, folder) as source,
+        directory(source, part) as fd,
+    ):
+        raw = read_file(fd, os.fsdecode(filename), Counter())
+    if fingerprint(raw, Counter()) != digest:
+        raise SeedError("Maildir changed")
+    return raw
+
+
+def plan(db, mailboxes):
+    start = counts()
+    seen = set()
+    pool = {label: [] for label in LABELS}
+    with probe() as path:
+        for label in LABELS:
+            # SHA-256 order gives a reproducible sample independent of Maildir order.
+            rows = db.execute(
+                """
+                SELECT digest FROM samples s WHERE label=? AND NOT EXISTS
+                (SELECT 1 FROM samples t WHERE t.digest=s.digest AND t.label!=s.label)
+                ORDER BY digest LIMIT 250
+            """,
+                (label,),
+            )
+            for (digest,) in rows:
+                raw = message(db, mailboxes, label, digest)
+                key = cache_id(path, raw)
+                if not key or key in seen or previous(key):
+                    continue
+                seen.add(key)
+                pool[label].append([digest.hex(), hashlib.sha256(raw).hexdigest(), key])
+                if label == "ham" and len(pool[label]) >= max(
+                    len(pool["spam"]), len(pool["spam"]) + start["spam"] - start["ham"]
+                ):
+                    break
+    reserve = (min(map(len, pool.values())) + 9) // 10
+    target = min(start[k] + len(pool[k]) - reserve for k in LABELS)
+    if not reserve or target <= max(start.values()) or counts() != start:
+        raise SeedError("Insufficient samples or counts changed")
+    return {
+        "selection": hashlib.sha256(json.dumps(mailboxes).encode()).hexdigest(),
+        "start": start,
+        "holdout": {k: pool[k][:reserve] for k in LABELS},
+        "train": {k: pool[k][reserve : reserve + target - start[k]] for k in LABELS},
+    }
+
+
+def save(path, data):
+    temp = path.with_suffix(".tmp")
+    with temp.open("w") as file:
+        json.dump(data, file)
+        file.flush()
+        os.fsync(file.fileno())
+    temp.replace(path)
+
+
+def checksum(path):
+    digest = hashlib.sha256()
+    with path.open("rb") as file:
+        for chunk in iter(lambda: file.read(1024 * 1024), b""):
+            digest.update(chunk)
+    return digest.hexdigest()
+
+
+def apply(db, mailboxes, batch):
+    backup = STATE / "dump.rdb"
+    journal = STATE / "progress.json"
+    if not journal.exists():
+        if backup.exists() or counts() != batch["start"]:
+            raise SeedError("Check snapshot or changed baseline")
+        if redis(LIVE, "SAVE") != "OK":
+            raise SeedError("Snapshot failed")
+        compose(LIVE, "exec", "-T", "redis_rspamd", "redis-check-rdb", "/data/dump.rdb")
+        compose(LIVE, "cp", "redis_rspamd:/data/dump.rdb", str(backup))
+        backup.chmod(0o600)
+        save(
+            journal,
+            {
+                "done": 0,
+                "pending": False,
+                "backup": checksum(backup),
+            },
+        )
+    progress = json.loads(journal.read_text())
+    if not backup.stat().st_size or checksum(backup) != progress["backup"]:
+        raise SeedError("Snapshot changed")
+    expected = batch["start"].copy()
+    index = 0
+    for label in LABELS:
+        for body, full, key in batch["train"][label]:
+            index += 1
+            if index > progress["done"]:
+                if not (progress["pending"] and previous(key) == label):
+                    if counts() != expected or previous(key):
+                        raise SeedError("Concurrent learning")
+                    raw = message(db, mailboxes, label, bytes.fromhex(body))
+                    if hashlib.sha256(raw).hexdigest() != full:
+                        raise SeedError("Message changed")
+                    progress["pending"] = True
+                    save(journal, progress)
+                    learn(LIVE, label, raw)
+                expected[label] += 1
+                if previous(key) != label or counts() != expected:
+                    raise SeedError("Unexpected learning result")
+                progress.update(done=index, pending=False)
+                save(journal, progress)
+            else:
+                expected[label] += 1
+    if counts() != expected:
+        raise SeedError("Counts changed")
+    print(json.dumps({"completed": index, "counts": expected}))
+
+
+def execute(db, mailboxes, confirm):
+    path = STATE / "plan.json"
+    if not path.exists():
+        if confirm or (STATE / "progress.json").exists():
+            raise SeedError("Preview required")
+        save(path, plan(db, mailboxes))
+    batch = json.loads(path.read_text())
+    if batch["selection"] != hashlib.sha256(json.dumps(mailboxes).encode()).hexdigest():
+        raise SeedError("Selection changed")
+    token = checksum(path)[:16]
+    print(
+        json.dumps(
+            {
+                "baseline": batch["start"],
+                "train": {k: len(v) for k, v in batch["train"].items()},
+                "holdout_per_class": len(batch["holdout"]["spam"]),
+                "plan": token,
+            }
+        ),
+        flush=True,
+    )
+    if confirm:
+        if confirm != token:
+            raise SeedError("Wrong plan")
+        for group in ("train", "holdout"):
+            for label, items in batch[group].items():
+                for body, _, key in items:
+                    if db.execute(
+                        "SELECT label FROM samples WHERE digest=?",
+                        (bytes.fromhex(body),),
+                    ).fetchall() != [(label,)]:
+                        raise SeedError("Selection changed")
+                    if group == "holdout" and previous(key):
+                        raise SeedError("Holdout changed")
+        apply(db, mailboxes, batch)
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--apply", metavar="PLAN")
+    args = parser.parse_args()
+    os.umask(0o077)
+    try:
+        STATE.mkdir(mode=0o700, exist_ok=True)
+        with directory(None, STATE) as fd:
+            fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            selected = [line.strip() for line in sys.stdin if line.strip()]
+            inventory(
+                MAIL_ROOT, selected, select=lambda db: execute(db, selected, args.apply)
+            )
+    except SeedError as error:
+        sys.exit(f"Seed stopped. {error}.")
+    except (OSError, ValueError, TypeError, sqlite3.Error, subprocess.SubprocessError):
+        sys.exit(
+            "Seed stopped. Check selection, plan, snapshot, Docker and Redis counts before retrying."
+        )

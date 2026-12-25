@@ -162,6 +162,64 @@ def check_feedback():
         assert counts() == ["1", "2"], counts()
 
 
+def check_seed():
+    import hashlib
+    import sys
+    from unittest.mock import patch
+
+    sys.path.insert(0, str(Path("roles/compose/files/rspamd").resolve()))
+    import seed
+
+    seed.LIVE = path
+    seed.STATE = Path(directory) / "state"
+    seed.STATE.mkdir()
+    seed.MAIL_ROOT = Path(directory) / "mail"
+    accounts = ["test@example.org"]
+    for folder in (".Archive", ".Junk"):
+        base = seed.MAIL_ROOT / accounts[0] / folder
+        (base / "new").mkdir(parents=True)
+        (base / "cur").mkdir()
+        for i in range(5):
+            words = " ".join(
+                hashlib.sha256(f"{folder}{i}{j}".encode()).hexdigest()[:10]
+                for j in range(35)
+            )
+            raw = f"From: sender@example.org\nSubject: Test\n\n{words}\n".encode()
+            (base / "cur" / str(i)).write_bytes(raw)
+    # This Junk message was explicitly corrected to ham. Never reverse it.
+    seed.learn(path, "ham", raw)
+    assert counts() == ["1", "3"]
+
+    def invoke(token=None):
+        seed.inventory(
+            seed.MAIL_ROOT,
+            accounts,
+            select=lambda db: seed.execute(db, accounts, token),
+        )
+
+    invoke()
+    assert counts() == ["1", "3"]
+    plan = seed.STATE / "plan.json"
+    batch = json.loads(plan.read_text())
+    assert [len(batch["train"][label]) for label in seed.LABELS] == [3, 1]
+    token = hashlib.sha256(plan.read_bytes()).hexdigest()[:16]
+    real = seed.learn
+
+    def interrupt(*args):
+        real(*args)
+        raise InterruptedError
+
+    with patch.object(seed, "learn", interrupt):
+        try:
+            invoke(token)
+        except InterruptedError:
+            pass
+    assert counts() == ["2", "3"]
+    invoke(token)
+    invoke(token)
+    assert counts() == ["4", "4"]
+
+
 with tempfile.TemporaryDirectory(prefix="bayes") as directory:
     path = Path(directory) / "compose.json"
     path.write_text(json.dumps(stack))
@@ -186,6 +244,16 @@ with tempfile.TemporaryDirectory(prefix="bayes") as directory:
         )
         assert counts() == ["1", "1"], counts()
         check_feedback()
+        compose("start", "rspamd")
+        compose(
+            "exec",
+            "-T",
+            "rspamd",
+            "sh",
+            "-c",
+            "for i in $(seq 1 30); do rspamc stat && exit 0; sleep 1; done; exit 1",
+        )
+        check_seed()
         redis("SAVE")
         # Reload a copy into an empty data volume.
         snapshot = str(Path(directory) / "dump.rdb")
@@ -194,7 +262,7 @@ with tempfile.TemporaryDirectory(prefix="bayes") as directory:
         compose("create", "redis_rspamd")
         compose("cp", snapshot, "redis_rspamd:/data/dump.rdb")
         compose("up", "-d", "--wait", "redis_rspamd")
-        assert counts() == ["1", "2"], counts()
+        assert counts() == ["4", "4"], counts()
     except Exception:
         print(compose("logs", "--tail", "15", "dovecot", "rspamd"))
         raise

@@ -26,15 +26,19 @@ def directory(parent, name):
         os.close(fd)
 
 
-def fingerprint(folder, entry, skipped):
+def read_message(folder, entry, skipped):
     if not entry.is_file(follow_symlinks=False):
         skipped["non_file"] += 1
         return None
-    if "T" in entry.name.partition(":2,")[2]:
+    return read_file(folder, entry.name, skipped)
+
+
+def read_file(folder, name, skipped):
+    if "T" in name.partition(":2,")[2]:
         skipped["deleted"] += 1
         return None
     flags = os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK
-    with os.fdopen(os.open(entry.name, flags, dir_fd=folder), "rb") as message:
+    with os.fdopen(os.open(name, flags, dir_fd=folder), "rb") as message:
         info = os.fstat(message.fileno())
         if not stat.S_ISREG(info.st_mode):
             raise ValueError("Maildir changed during scan. Retry later.")
@@ -44,6 +48,12 @@ def fingerprint(folder, entry, skipped):
         raw = message.read(MAX_BYTES + 1)
     if len(raw) > MAX_BYTES:
         skipped["oversize"] += 1
+        return None
+    return raw
+
+
+def fingerprint(raw, skipped):
+    if raw is None:
         return None
     # Ignore transport headers so deliveries to several recipients match.
     body = raw.replace(b"\r\n", b"\n").partition(b"\n\n")[2].strip()
@@ -58,10 +68,10 @@ def entries_for(account, name):
         for part in ("cur", "new"):
             with directory(folder, part) as messages, os.scandir(messages) as entries:
                 for entry in entries:
-                    yield messages, entry
+                    yield part, messages, entry
 
 
-def inventory(root, mailboxes, max_files=None):
+def inventory(root, mailboxes, max_files=None, select=None):
     if max_files is not None and max_files < 1:
         raise ValueError("--max-files must be positive.")
     if not mailboxes or any(
@@ -78,24 +88,28 @@ def inventory(root, mailboxes, max_files=None):
         db.execute("PRAGMA cache_size = -4096")
         db.execute("""
             CREATE TABLE samples (
-                digest BLOB, label TEXT, PRIMARY KEY (digest, label)
+                digest BLOB, label TEXT, mailbox INTEGER, part TEXT, filename BLOB, PRIMARY KEY (digest, label)
             ) WITHOUT ROWID
         """)
-        for mailbox in mailboxes:
+        for index, mailbox in enumerate(mailboxes):
             with directory(base, mailbox) as account:
                 for label, name in (("ham", ".Archive"), ("spam", ".Junk")):
-                    for messages, entry in entries_for(account, name):
+                    for part, messages, entry in entries_for(account, name):
                         scanned += 1
                         if max_files is not None and scanned > max_files:
                             raise ValueError(
                                 "Scan limit exceeded. Raise or omit --max-files."
                             )
-                        digest = fingerprint(messages, entry, skipped)
+                        digest = fingerprint(
+                            read_message(messages, entry, skipped), skipped
+                        )
                         if digest is None:
                             continue
                         inserted = db.execute(
-                            "INSERT OR IGNORE INTO samples VALUES (?, ?)",
-                            (digest, label),
+                            "INSERT OR IGNORE INTO samples VALUES (?, ?, ?, ?, ?)",
+                            (digest, label, index, part, os.fsencode(entry.name))
+                            if select
+                            else (digest, label, None, None, None),
                         )
                         if inserted.rowcount == 0:
                             skipped["duplicates"] += 1
@@ -111,6 +125,8 @@ def inventory(root, mailboxes, max_files=None):
                 FROM samples GROUP BY digest
             )
         """).fetchone()
+        if select:
+            select(db)
     eligible = {"ham": ham, "spam": spam}
     pairs = min(eligible.values())
     holdout = (pairs + 9) // 10

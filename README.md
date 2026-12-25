@@ -474,6 +474,64 @@ stops the scan without reporting partial counts. Raise or omit the limit to retr
 Keep addresses, message contents and the selection file out of Git and issues.
 Only share the aggregate report. Training and validation are separate steps.
 
+### Seed the shared Bayes model once
+
+Review Archive and Junk quality and automatic filing rules privately first.
+All mailboxes share the result. Use a quiet maintenance window without other
+learners (including IMAP moves and automatic learning). The script detects
+counter drift but cannot lock other clients. Run as root with Python 3.10+
+and Docker Compose on the mail host. Copy both scripts from the same revision.
+
+```sh
+ansible -i production/hosts green -m ansible.builtin.copy \
+  -a 'src=roles/compose/files/rspamd/inventory.py dest=/root/inventory.py mode=0700'
+ansible -i production/hosts green -m ansible.builtin.copy \
+  -a 'src=roles/compose/files/rspamd/seed.py dest=/root/seed.py mode=0700'
+```
+
+On the server, preview the combined selection. This reads live Redis but
+only trains a disposable Docker project on an internal network with container
+logging disabled. Allow extra memory for a second scanner and several minutes
+for sequential probes. The script reads message bytes locally via stdin to
+rspamc. Keep the root-only state directory private and outside Git.
+
+```sh
+nice -n 15 python3 /root/seed.py < /root/rspamd-mailboxes
+```
+
+The preview samples in SHA-256 order, probing at most 250 candidates per class.
+It skips messages without a usable cache ID, repeated IDs and IDs still in
+Rspamd's learning cache under either label. Expired cache entries cannot
+identify older learns. It reserves 10% of the smaller eligible sample (rounded
+up) per class and balances **final** totals. For example, with 32 spam and 8
+ham already learned, 95 eligible spam and enough ham, it reserves 10 each
+and proposes 85 spam and 109 ham. The resulting 117 per class still falls
+short of the 200 required for scoring.
+
+Review the printed counts. The first preview freezes hashes and cache IDs
+in `/root/rspamd-seed/plan.json`. Further previews show that same plan.
+Only after review, replace PLAN with the printed token to train live.
+
+```sh
+nice -n 15 python3 /root/seed.py --apply PLAN < /root/rspamd-mailboxes
+dc exec -T redis_rspamd redis-cli HMGET RS learns_spam learns_ham
+```
+
+Apply checks the selection, makes a synchronous Redis snapshot in
+`/root/rspamd-seed/dump.rdb` (allow disk space and a brief pause), then
+checks the cache and counters around each write. The live controller uses
+its normal logging policy. Repeat the same command with the same selection
+to resume after interruption. Keep the plan, snapshot and progress together.
+If counts or labels drift, stop and investigate. To refresh a stale preview
+**before any writes**, move the state directory aside and preview again.
+Never discard progress to bypass a failed check. For rollback use the Redis
+restore instructions above with the saved snapshot. This also loses subsequent
+feedback. Preserve the interrupted state separately after a restore.
+
+Keep the holdout out of the seed batch. Once both classes reach 200, evaluate
+the reserved messages separately and report only aggregate Bayes results.
+The seed command does not score messages or change filtering thresholds.
+
 ### Verify IMAP training feedback
 
 All authenticated mailboxes can correct the shared Bayesian model. Moving or

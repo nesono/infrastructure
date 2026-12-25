@@ -70,14 +70,15 @@ class InventoryTest(unittest.TestCase):
         def entries(_account, name):
             offset = 0 if name == ".Archive" else 50_000
             for number in range(offset, offset + 50_001):
-                yield None, number.to_bytes(32, "big")
+                yield "cur", None, number.to_bytes(32, "big")
 
         def digest(_folder, entry, _skipped):
             return entry
 
         with (
             patch.object(inventory, "entries_for", entries),
-            patch.object(inventory, "fingerprint", digest),
+            patch.object(inventory, "read_message", digest),
+            patch.object(inventory, "fingerprint", lambda raw, _: raw),
         ):
             result = inventory.inventory(self.root, self.accounts)
         self.assertEqual(result["scanned"], 200_004)

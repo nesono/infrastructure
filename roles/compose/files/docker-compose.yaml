@@ -160,11 +160,28 @@ services:
         ]
     restart: unless-stopped
 
+  rspamd:
+    image: rspamd/rspamd:4.3.4
+    networks:
+      # DNS checks and map updates require outbound access.
+      - mail_external
+    configs:
+      - source: rspamd_headers
+        target: /etc/rspamd/local.d/milter_headers.conf
+      - source: rspamd_actions
+        target: /etc/rspamd/local.d/actions.conf
+      - source: rspamd_options
+        target: /etc/rspamd/local.d/options.inc
+    volumes:
+      - rspamd_data:/var/lib/rspamd
+    restart: unless-stopped
+
   # Postfix SMTP server (unified with milters since 2026-04-04)
   postfix:
     depends_on:
       - mysql_mail
       - dovecot # SASL authentication
+      - rspamd
     image: nesono/postfix_for_postfixadmin:2026-04-11.3
     container_name: postfix
     environment:
@@ -183,7 +200,8 @@ services:
       CERT_NAME: "mail.nesono.com"
       AUTHORIZED_SMTPD_XCLIENT_HOSTS: "172.20.0.1"
       SPAMHAUS_DISABLE: "1"
-      # Milter env vars (previously on postfix_milters container)
+      # The entrypoint appends the local milters below.
+      SMTPD_MILTERS: "inet:rspamd:11332"
       # POSTGREY_SOCKET_PATH: "private/postgrey"
       SPAMASS_SOCKET_PATH: "private/spamass"
       DKIM_SOCKET_PATH: "private/dkim"
@@ -794,6 +812,21 @@ networks:
     driver: bridge
     internal: true
 
+configs:
+  rspamd_headers:
+    content: |
+      extended_spam_headers = true;
+  rspamd_options:
+    content: |
+      # GTUBE otherwise forces rejection regardless of score thresholds.
+      gtube_patterns = "disable";
+  rspamd_actions:
+    content: |
+      # Observe scores while SpamAssassin handles spam policy.
+      reject = null;
+      add_header = null;
+      greylist = null;
+
 volumes:
   borgmatic_config:
     driver: local
@@ -856,6 +889,12 @@ volumes:
       o: bind
       type: none
       device: /svc/volumes/mysql_mail_init_db
+  rspamd_data:
+    driver: local
+    driver_opts:
+      o: bind
+      type: none
+      device: /svc/volumes/rspamd_data
   spamass_vhome:
     driver: local
     driver_opts:

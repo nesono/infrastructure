@@ -75,6 +75,15 @@
     - mariadb_cloud_noerpel_init_db
   tags: [provision]
 
+- name: Create data directory for the Rspamd container user
+  ansible.builtin.file:
+    path: /svc/volumes/rspamd_data
+    state: directory
+    owner: 11333
+    group: 11333
+    mode: "0700"
+  tags: [provision]
+
 # Keep this in sync with the postfix image
 - name: Create volume for mail service (vmail uid 3000, mail gid 8)
   ansible.builtin.file:

@@ -398,8 +398,11 @@ the Rspamd service.
 
 ### Verify Rspamd Bayesian learning
 
-Deploy with `hot_compose`. This creates `/svc/volumes/redis_rspamd_data` under
-the Borgmatic backup source. Only Rspamd shares the dedicated Redis network.
+On first deployment, run `--tags provision,hot_compose` to create
+`/svc/volumes/redis_rspamd_data` under the Borgmatic backup source before
+Compose starts Redis. Provisioning also refreshes other service secrets and
+configuration. Subsequent deployments can use `--tags hot_compose` alone.
+Only Rspamd shares the dedicated Redis network.
 The classifier is shared across mailboxes. It learns from queued external mail
 scoring at least 15 with multiple positive signals, or at most -3 for ham.
 Balance and duplicate checks can skip eligible samples. Authenticated and local

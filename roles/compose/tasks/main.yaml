@@ -82,7 +82,7 @@
     owner: 999
     group: 1000
     mode: "0700"
-  tags: [provision, hot_compose]
+  tags: [provision]
 
 - name: Create data directory for the Rspamd container user
   ansible.builtin.file:

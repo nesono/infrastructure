@@ -410,11 +410,12 @@ mail are excluded from automatic scoring-based training.
 
 ```sh
 dc exec redis_rspamd redis-cli ping
-dc exec rspamd rspamc stat | grep BAYES
+dc exec -T redis_rspamd redis-cli HMGET RS learns_spam learns_ham
 dc logs --tail 500 rspamd | grep autolearn
 ```
 
-Look for increasing learned counts over time. Scoring needs at least 200 samples
+Redis reports the spam count first and the ham count second. Look for both
+counts to increase over time. Scoring needs at least 200 samples
 of each class. The training thresholds do not change delivery actions. To pause
 automatic learning, remove the `autolearn` block and redeploy, retaining the Redis data.
 
@@ -443,9 +444,20 @@ are recreated to share a temporary controller socket. The socket grants
 controller access to Dovecot's mail group. The administrator scripts allow
 only the two training operations. The controller TCP listener is loopback-only.
 
-Check `dc exec rspamd rspamc stat | grep BAYES` before and after correcting
-a misclassified message. Counts can take time to refresh and duplicate samples
-may be skipped. Check Dovecot logs for pipe errors. Feedback is synchronous
+On the server, watch Redis directly because `rspamc stat` can lag behind
+mailbox corrections.
+
+```sh
+watch -n 2 'docker compose -f /svc/volumes/docker-compose/docker-compose.yaml exec -T redis_rspamd redis-cli HMGET RS learns_spam learns_ham'
+```
+
+Move a previously untrained legitimate message from `INBOX` to `Junk`.
+The first number (spam) should rise by one. Wait for the next refresh, then
+move it back to `INBOX`. The spam count should drop by one and the second
+number (ham) should rise by one. Duplicate samples may be skipped. Press
+`Ctrl+C` to stop watching.
+
+If neither count changes, check Dovecot logs for pipe errors. Feedback is synchronous
 with a three-second HTTP timeout. Failed training does not prevent the move
 and is not retried. SpamAssassin's existing training continues independently.
 

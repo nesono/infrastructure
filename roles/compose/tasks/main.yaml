@@ -75,6 +75,15 @@
     - mariadb_cloud_noerpel_init_db
   tags: [provision]
 
+- name: Create data directory for Rspamd Redis
+  ansible.builtin.file:
+    path: /svc/volumes/redis_rspamd_data
+    state: directory
+    owner: 999
+    group: 1000
+    mode: "0700"
+  tags: [provision, hot_compose]
+
 - name: Create data directory for the Rspamd container user
   ansible.builtin.file:
     path: /svc/volumes/rspamd_data

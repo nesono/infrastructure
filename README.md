@@ -396,6 +396,34 @@ inbound delivery, match the message ID in the Rspamd logs to confirm scanning.
 To roll back, revert the Compose changes and recreate Postfix before removing
 the Rspamd service.
 
+### Verify Rspamd Bayesian learning
+
+Deploy with `hot_compose`. This creates `/svc/volumes/redis_rspamd_data` under
+the Borgmatic backup source. Only Rspamd shares the dedicated Redis network.
+The classifier is shared across mailboxes. It learns from queued external mail
+scoring at least 15 with multiple positive signals, or at most -3 for ham.
+Balance and duplicate checks can skip eligible samples. Authenticated and local
+mail are excluded. Moving mail to Junk does not train this classifier.
+
+```sh
+dc exec redis_rspamd redis-cli ping
+dc exec rspamd rspamc stat | grep BAYES
+dc logs --tail 500 rspamd | grep autolearn
+```
+
+Look for increasing learned counts over time. Scoring needs at least 200 samples
+of each class. The training thresholds do not change delivery actions. To pause
+learning, remove the `autolearn` block and redeploy, retaining the Redis data.
+
+Redis snapshots changed data to `dump.rdb` about once a minute. To restore,
+stop Rspamd and its dedicated Redis service, preserve the current snapshot,
+and restore a known-good `dump.rdb` from backup into the directory above with
+owner 999, group 1000 and mode 0600. Start Redis before Rspamd and verify the
+counts. An unexpected shutdown can lose samples since the last snapshot.
+
+Run `python3 tests/rspamd.py` from the repository root with Docker to exercise
+learning and snapshot recovery on disposable volumes using synthetic mail.
+
 ### Connect to the mail database
 
 On the server:

@@ -160,12 +160,34 @@ services:
         ]
     restart: unless-stopped
 
+  redis_rspamd:
+    image: redis:8-alpine
+    command: ["redis-server", "--save", "60", "1"]
+    networks:
+      - rspamd_internal
+    volumes:
+      - redis_rspamd_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    restart: unless-stopped
+
   rspamd:
+    depends_on:
+      redis_rspamd:
+        condition: service_healthy
     image: rspamd/rspamd:4.3.4
     networks:
       # DNS checks and map updates require outbound access.
       - mail_external
+      - rspamd_internal
     configs:
+      - source: rspamd_bayes
+        target: /etc/rspamd/local.d/classifier-bayes.conf
+      - source: rspamd_verdict
+        target: /etc/rspamd/rspamd.local.lua
       - source: rspamd_headers
         target: /etc/rspamd/local.d/milter_headers.conf
       - source: rspamd_actions
@@ -786,6 +808,8 @@ services:
     restart: unless-stopped
 
 networks:
+  rspamd_internal:
+    internal: true
   http_external:
     driver: bridge
   mail_external:
@@ -813,6 +837,28 @@ networks:
     internal: true
 
 configs:
+  rspamd_bayes:
+    content: |
+      servers = "redis_rspamd:6379";
+      autolearn {
+        spam_threshold = 15.0;
+        ham_threshold = -3.0;
+        check_balance = true;
+        check_local = false;
+        check_authed = false;
+      }
+  rspamd_verdict:
+    content: |
+      -- The default spam verdict requires a reject action. Keep the delivery
+      -- policy unchanged and let Bayes apply its own score thresholds.
+      local verdict = require "lua_verdict"
+      verdict.set_verdict_function(function(task)
+        local result = task:get_metric_result()
+        if result and not result.passthrough and result.npositive > 1 and result.score > 0 then
+          return "spam", result.score
+        end
+        return verdict.get_default_verdict(task)
+      end, "bayes")
   rspamd_headers:
     content: |
       extended_spam_headers = true;
@@ -889,6 +935,12 @@ volumes:
       o: bind
       type: none
       device: /svc/volumes/mysql_mail_init_db
+  redis_rspamd_data:
+    driver: local
+    driver_opts:
+      o: bind
+      type: none
+      device: /svc/volumes/redis_rspamd_data
   rspamd_data:
     driver: local
     driver_opts:

@@ -1,19 +1,20 @@
 #!/usr/bin/env python3
 """Read-only Maildir inventory for the shared Rspamd Bayesian classifier."""
 
+import argparse
 import hashlib
 import json
 import os
 import re
+import sqlite3
 import stat
 import sys
 from collections import Counter
-from contextlib import contextmanager
+from contextlib import closing, contextmanager
 from pathlib import Path
 
 MAIL_ROOT = Path("/svc/volumes/mail")
 MAX_BYTES = 1024 * 1024
-MAX_FILES = 100_000
 
 
 @contextmanager
@@ -60,7 +61,9 @@ def entries_for(account, name):
                     yield messages, entry
 
 
-def inventory(root, mailboxes):
+def inventory(root, mailboxes, max_files=None):
+    if max_files is not None and max_files < 1:
+        raise ValueError("--max-files must be positive.")
     if not mailboxes or any(
         not re.fullmatch(r"[^@/\s\x00]+@[^@/\s\x00]+", m) for m in mailboxes
     ):
@@ -68,35 +71,54 @@ def inventory(root, mailboxes):
     if len(set(mailboxes)) != len(mailboxes):
         raise ValueError("Remove repeated mailbox selections.")
 
-    samples = {"ham": set(), "spam": set()}
     skipped = Counter()
     scanned = 0
-    with directory(None, root) as base:
+    # An empty filename gives SQLite a private, automatically removed database.
+    with closing(sqlite3.connect("")) as db, directory(None, root) as base:
+        db.execute("PRAGMA cache_size = -4096")
+        db.execute("""
+            CREATE TABLE samples (
+                digest BLOB, label TEXT, PRIMARY KEY (digest, label)
+            ) WITHOUT ROWID
+        """)
         for mailbox in mailboxes:
             with directory(base, mailbox) as account:
                 for label, name in (("ham", ".Archive"), ("spam", ".Junk")):
                     for messages, entry in entries_for(account, name):
                         scanned += 1
-                        if scanned > MAX_FILES:
+                        if max_files is not None and scanned > max_files:
                             raise ValueError(
-                                "Scan limit exceeded. Select fewer mailboxes."
+                                "Scan limit exceeded. Raise or omit --max-files."
                             )
                         digest = fingerprint(messages, entry, skipped)
                         if digest is None:
                             continue
-                        if digest in samples[label]:
+                        inserted = db.execute(
+                            "INSERT OR IGNORE INTO samples VALUES (?, ?)",
+                            (digest, label),
+                        )
+                        if inserted.rowcount == 0:
                             skipped["duplicates"] += 1
-                        samples[label].add(digest)
 
-    conflicts = samples["spam"] & samples["ham"]
-    eligible = {label: len(items - conflicts) for label, items in samples.items()}
+        # Each body can have one row per label. Count it once or exclude it
+        # from both classes if it occurred in both Archive and Junk.
+        ham, spam, conflicts = db.execute("""
+            SELECT count(CASE WHEN category = 'ham' THEN 1 END),
+                   count(CASE WHEN category = 'spam' THEN 1 END),
+                   count(CASE WHEN category = 'conflict' THEN 1 END)
+            FROM (
+                SELECT CASE WHEN count(*) = 2 THEN 'conflict' ELSE min(label) END AS category
+                FROM samples GROUP BY digest
+            )
+        """).fetchone()
+    eligible = {"ham": ham, "spam": spam}
     pairs = min(eligible.values())
     holdout = (pairs + 9) // 10
     return {
         "mailboxes": len(mailboxes),
         "scanned": scanned,
         "skipped": dict(skipped),
-        "conflicting_bodies": len(conflicts),
+        "conflicting_bodies": conflicts,
         "candidates": eligible,
         "proposed_training_per_class": pairs - holdout,
         "proposed_holdout_per_class": holdout,
@@ -104,9 +126,20 @@ def inventory(root, mailboxes):
 
 
 if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument(
+        "--max-files",
+        type=int,
+        help="abort above this many entries across all mailboxes (default: unlimited)",
+    )
+    args = parser.parse_args()
     try:
         selected = [line.strip() for line in sys.stdin if line.strip()]
-        print(json.dumps(inventory(MAIL_ROOT, selected), indent=2))
+        print(json.dumps(inventory(MAIL_ROOT, selected, args.max_files), indent=2))
+    except sqlite3.Error:
+        sys.exit(
+            "Cannot build the temporary inventory. Check temporary storage and free space."
+        )
     except OSError:
         sys.exit(
             "Cannot read a selected Maildir. Check paths, permissions and concurrent moves."

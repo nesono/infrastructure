@@ -148,7 +148,7 @@ def check_controller_access():
     assert not services["rspamd"].get("ports")
 
     # Dovecot mounts the controller socket and already includes curl.
-    def dashboard(user):
+    def controller(user, endpoint):
         return compose(
             "exec",
             "-T",
@@ -165,12 +165,13 @@ def check_controller_access():
             "/dev/null",
             "--write-out",
             "%{http_code}",
-            "http://localhost/",
+            f"http://localhost/{endpoint}",
         )
 
-    assert dashboard("0:0") == "200"
+    assert controller("0:0", "") == "200"
+    assert controller("0:0", "stat") == "200"
     try:
-        dashboard("65534:65534")
+        controller("65534:65534", "stat")
     except subprocess.CalledProcessError as error:
         assert error.returncode == 7, error
     else:

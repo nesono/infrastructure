@@ -413,10 +413,10 @@ ssh -NT -o ExitOnForwardFailure=yes -L 127.0.0.1:11334:/var/lib/docker/volumes/d
 ```
 
 If SSH reports a bind or authentication error, stop. In a second local
-terminal, check that the dashboard returns HTTP 200 without printing its body.
+terminal, check that the statistics API returns HTTP 200 without printing its body.
 
 ```sh
-curl -fsS -o /dev/null -w '%{http_code}\\n' http://127.0.0.1:11334/
+curl -fsS -o /dev/null -w '%{http_code}\n' http://127.0.0.1:11334/stat
 ```
 
 Open [the dashboard](http://127.0.0.1:11334/) to inspect statistics. Close

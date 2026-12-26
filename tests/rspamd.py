@@ -1,10 +1,12 @@
-"""Exercise the deployment's Bayes configuration with disposable Docker volumes."""
+"""Exercise the deployment's Rspamd classifiers with disposable Docker volumes."""
 
+import http.client
 import imaplib
 import json
 import smtplib
 import subprocess
 import tempfile
+import time
 from pathlib import Path
 
 
@@ -420,6 +422,87 @@ with tempfile.TemporaryDirectory(prefix="bayes") as directory:
         assert counts() == ["4", "4"], counts()
     except Exception:
         print(compose("logs", "--tail", "15", "dovecot", "rspamd"))
+        raise
+    finally:
+        compose("down", "-v")
+
+
+def check_neural():
+    # Use the scanner HTTP protocol. The neural plugin ignores rspamc scans.
+    port = int(compose("port", "rspamd", "11333").rsplit(":", 1)[1])
+
+    def classify(label, size=3, ip="192.0.2.1", user=None, queued=True):
+        headers = {"IP": ip, "From": "sender@example.org", "Rcpt": "test@example.net"}
+        if queued:
+            headers["Queue-Id"] = "TEST"
+        if user:
+            headers["User"] = user
+        message = (
+            f"From: sender@example.org\nTo: test@example.net\nSubject: TEST_{label}\n\n"
+            + "hello world " * size
+        )
+        client = http.client.HTTPConnection("127.0.0.1", port, timeout=30)
+        try:
+            client.request("POST", "/checkv2", message, headers)
+            result = json.load(client.getresponse())
+        finally:
+            client.close()
+        assert result["action"] == "no action", result
+        assert f"TEST_{label}" in result["symbols"]
+        return {
+            k: v["score"]
+            for k, v in result["symbols"].items()
+            if k.startswith("NEURAL_")
+        }
+
+    excluded = [{"user": "tester@example.org"}, {"ip": "127.0.0.1"}, {"queued": False}]
+    for options in excluded:
+        assert not classify("SPAM", **options)
+    assert not redis("--scan", "--pattern", "rn_*_set"), "internal mail trained the ANN"
+
+    # Distinct lengths yield distinct feature vectors in each Redis set.
+    for size in (3, 93, 183):
+        for label in ("SPAM", "HAM"):
+            classify(label, size)
+    for label in ("spam", "ham"):
+        assert redis("--scan", "--pattern", f"rn_*_{label}_set"), label
+
+    deadline = time.monotonic() + 60
+    while time.monotonic() < deadline:
+        time.sleep(2)
+        if classify("SPAM") == {"NEURAL_OBS_SPAM": 0} and classify("HAM") == {
+            "NEURAL_OBS_HAM": 0
+        }:
+            break
+    else:
+        raise AssertionError("Expected both zero-weight neural classifications")
+    for options in excluded:
+        assert not classify("SPAM", **options)
+
+
+# Isolate neural training from the Bayes counter and restore checks above.
+# Only the disposable scanner port is published on loopback.
+services["rspamd"]["ports"] = ["127.0.0.1::11333"]
+configs["rspamd_neural"]["content"] = (
+    configs["rspamd_neural"]["content"].replace(
+        "max_trains = 1000;",
+        "max_trains = 2; learning_rate = 0.001; max_iterations = 100;",
+    )
+    + """
+watch_interval = 2;
+profile {
+  default = ["TEST_HAM", "TEST_SPAM"];
+}
+"""
+)
+with tempfile.TemporaryDirectory(prefix="neural") as directory:
+    path = Path(directory) / "compose.json"
+    path.write_text(json.dumps(stack))
+    try:
+        compose("up", "-d", "--wait", "--wait-timeout", "90", "rspamd")
+        check_neural()
+    except Exception:
+        print(compose("logs", "--tail", "30", "rspamd"))
         raise
     finally:
         compose("down", "-v")

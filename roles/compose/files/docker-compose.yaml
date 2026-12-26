@@ -189,6 +189,8 @@ services:
         target: /etc/rspamd/override.d/worker-controller.inc
       - source: rspamd_bayes
         target: /etc/rspamd/local.d/classifier-bayes.conf
+      - source: rspamd_neural
+        target: /etc/rspamd/local.d/neural.conf
       - source: rspamd_verdict
         target: /etc/rspamd/rspamd.local.lua
       - source: rspamd_headers
@@ -854,6 +856,18 @@ configs:
         check_local = false;
         check_authed = false;
       }
+  rspamd_neural:
+    content: |
+      servers = "redis_rspamd:6379";
+      # Custom symbols retain the plugin's zero weights during observation.
+      symbol_spam = "NEURAL_OBS_SPAM";
+      symbol_ham = "NEURAL_OBS_HAM";
+      train {
+        learn_mode = "balanced";
+        max_trains = 1000;
+        spam_score = 15.0;
+        ham_score = -3.0;
+      }
   rspamd_verdict:
     content: |
       -- The default spam verdict requires a reject action. Keep the delivery
@@ -866,6 +880,19 @@ configs:
         end
         return verdict.get_default_verdict(task)
       end, "bayes")
+
+      -- Keep neural inference and learning limited to queued external mail.
+      local function external(task)
+        local ip = task:get_from_ip()
+        return not task:get_user() and ip and ip:is_valid() and not ip:is_local()
+            and task:get_queue_id() ~= nil
+      end
+      rspamd_config:add_condition("NEURAL_CHECK", external)
+      rspamd_config:add_condition("NEURAL_LEARN", function(task)
+        local result = task:get_metric_result()
+        return external(task) and result and not result.passthrough
+            and (result.score < 0 or result.npositive > 1)
+      end)
   rspamd_headers:
     content: |
       extended_spam_headers = true;

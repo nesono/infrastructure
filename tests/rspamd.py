@@ -2,6 +2,7 @@
 
 import imaplib
 import json
+import smtplib
 import subprocess
 import tempfile
 from pathlib import Path
@@ -35,7 +36,22 @@ files = Path("roles/compose/files/dovecot").resolve()
 configs["imap_test"] = {
     "content": (files / "dovecot.conf").read_text().split("protocols =", 1)[0]
     + """
-protocols = imap
+protocols = imap lmtp
+service lmtp {
+  inet_listener lmtp {
+    port = 2424
+  }
+}
+protocol lmtp {
+  mail_plugins {
+    sieve = yes
+  }
+}
+sieve_script personal {
+  driver = file
+  path = /srv/mail/%{user}/sieve
+  active_path = /srv/mail/%{user}/dovecot.sieve
+}
 ssl = no
 auth_allow_cleartext = yes
 mail_home = /srv/mail/%{user}
@@ -53,7 +69,7 @@ services["dovecot"] = {
     "image": dovecot["image"],
     "entrypoint": ["dovecot", "-F", "-c", "/etc/dovecot/test.conf"],
     "configs": [{"source": "imap_test", "target": "/etc/dovecot/test.conf"}],
-    "ports": ["127.0.0.1::143"],
+    "ports": ["127.0.0.1::143", "127.0.0.1::2424"],
     "tmpfs": ["/srv/mail:uid=3000,gid=8,mode=0700"],
     "volumes": [
         f"{files}/feedback:/etc/dovecot/feedback:ro",
@@ -118,6 +134,40 @@ def scan(subject, body, *extra):
 
 def counts():
     return redis("HMGET", "RS", "learns_spam", "learns_ham").splitlines()
+
+
+def check_automatic_filing():
+    # Exercise delivery through Sieve. IMAP APPEND bypasses LMTP.
+    before = counts()
+    user = "filing@example.org"
+    with imaplib.IMAP4(
+        "127.0.0.1", int(compose("port", "dovecot", "143").split(":")[-1]), timeout=10
+    ) as client:
+        client.login(user, "test")
+        assert client.create("Junk")[0] == "OK"
+        compose(
+            "exec",
+            "-T",
+            "-u",
+            "3000:8",
+            "dovecot",
+            "sh",
+            "-ec",
+            "cat > /srv/mail/filing@example.org/dovecot.sieve",
+            message='require "fileinto"; fileinto "Junk";\n',
+        )
+        with smtplib.LMTP(
+            "127.0.0.1",
+            int(compose("port", "dovecot", "2424").split(":")[-1]),
+            timeout=10,
+        ) as relay:
+            assert not relay.sendmail(
+                "sender@example.org",
+                [user],
+                "From: sender@example.org\nTo: filing@example.org\nSubject: Automatic filing\n\nHere are the first rehearsal schedules for next Thursday at the new local school theatre. Please remember to bring your instruments along.",
+            )
+        assert client.select("Junk")[1] == [b"1"]
+        assert counts() == before, counts()
 
 
 def check_feedback():
@@ -340,6 +390,7 @@ with tempfile.TemporaryDirectory(prefix="bayes") as directory:
             "Please review the attached minutes before our monthly planning meeting on Wednesday afternoon in the conference room",
         )
         assert counts() == ["1", "1"], counts()
+        check_automatic_filing()
         check_feedback()
         compose("start", "rspamd")
         compose(

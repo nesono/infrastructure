@@ -144,6 +144,40 @@ def dovecot_port(port):
     return int(compose("port", "dovecot", str(port)).rsplit(":", 1)[1])
 
 
+def check_controller_access():
+    assert not services["rspamd"].get("ports")
+
+    # Dovecot mounts the controller socket and already includes curl.
+    def controller(user, endpoint):
+        return compose(
+            "exec",
+            "-T",
+            "--user",
+            user,
+            "dovecot",
+            "curl",
+            "-qs",
+            "--max-time",
+            "5",
+            "--unix-socket",
+            "/run/feedback/controller.sock",
+            "--output",
+            "/dev/null",
+            "--write-out",
+            "%{http_code}",
+            f"http://localhost/{endpoint}",
+        )
+
+    assert controller("0:0", "") == "200"
+    assert controller("0:0", "stat") == "200"
+    try:
+        controller("65534:65534", "stat")
+    except subprocess.CalledProcessError as error:
+        assert error.returncode == 7, error
+    else:
+        raise AssertionError("Unrelated user could reach the controller socket")
+
+
 def check_automatic_filing():
     # Exercise delivery through Sieve. IMAP APPEND bypasses LMTP.
     before = counts()
@@ -382,6 +416,7 @@ with tempfile.TemporaryDirectory(prefix="bayes") as directory:
     try:
         compose("up", "-d", "--wait", "--wait-timeout", "90")
         compose("exec", "-T", "rspamd", "rspamadm", "configtest")
+        check_controller_access()
         scan(
             "TEST_SPAM",
             "The delivery driver will be arriving shortly with a special parcel for our neighbours down the road",

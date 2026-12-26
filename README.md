@@ -396,6 +396,45 @@ inbound delivery, match the message ID in the Rspamd logs to confirm scanning.
 To roll back, revert the Compose changes and recreate Postfix before removing
 the Rspamd service.
 
+### Open the Rspamd administrator interface
+
+Use a trusted single-user workstation with administrator SSH access to
+`green`. No DNS, reverse proxy, firewall or Compose changes are needed.
+The controller trusts the existing feedback socket. The SSH login and
+server-side socket permissions control access. There is no separate browser
+login on this path. Anyone able to reach the forwarded port on your workstation
+can use the controller, including write operations, while the tunnel is open.
+Do not use a shared workstation or forward the port to other hosts.
+
+Run this in a local terminal and keep it open only while using the UI.
+
+```sh
+ssh -NT -o ExitOnForwardFailure=yes -L 127.0.0.1:11334:/var/lib/docker/volumes/docker-compose_rspamd_feedback/_data/controller.sock green
+```
+
+If SSH reports a bind or authentication error, stop. In a second local
+terminal, check that the statistics API returns HTTP 200 without printing its body.
+
+```sh
+curl -fsS -o /dev/null -w '%{http_code}\n' http://127.0.0.1:11334/stat
+```
+
+Open [the dashboard](http://127.0.0.1:11334/) to inspect statistics. Close
+the browser tab and press Ctrl-C in the SSH terminal when done. Repeat the
+curl check and expect the connection to fail.
+
+If the Docker data root or project name changes, find the socket path on
+`green` and substitute it in the SSH command. Never relax its permissions.
+
+```sh
+docker inspect --format '{{range .Mounts}}{{if eq .Destination "/run/feedback"}}{{.Source}}/controller.sock{{end}}{{end}}' "$(dc ps -q rspamd)"
+```
+
+The Dovecot mail group retains controller access for IMAP feedback. Protect
+access to both containers and Docker itself. From the repository root, run
+`python3 tests/rspamd.py` with Docker to verify that the UI is reachable over
+the socket, an unrelated UID cannot use it, and no controller port is published.
+
 ### Verify Rspamd Bayesian learning
 
 On first deployment, run `--tags provision,hot_compose` to create

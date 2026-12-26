@@ -528,6 +528,22 @@ Never discard progress to bypass a failed check. For rollback use the Redis
 restore instructions above with the saved snapshot. This also loses subsequent
 feedback. Preserve the interrupted state separately after a restore.
 
+Older versions could stop after a successful write if the live cache ID
+differed from the preview. Check the journal, Redis counters and controller
+logs before retrying. Only if the pending write is independently confirmed
+and no other learner was active, use the following once. POSITION is the
+one-based pending entry (journal `done` plus one).
+
+```sh
+python3 /root/seed.py --apply PLAN --acknowledge-pending POSITION < /root/rspamd-mailboxes
+```
+
+This checks the legacy journal, backup, missing cache ID and exact counters,
+records one acknowledgement and exits without submitting mail. Verify the
+reported counts before resuming with the original apply command. If uncertain,
+preserve all state and investigate. New runs record the controller's explicit
+success response and verify the counter change even if the cache ID differs.
+
 Keep the holdout out of the seed batch. Once both classes reach 200, evaluate
 the reserved messages separately and report only aggregate Bayes results.
 The seed command does not score messages or change filtering thresholds.

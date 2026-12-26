@@ -54,17 +54,25 @@ def counts():
 
 
 def learn(stack, label, raw):
-    compose(
-        stack,
-        "exec",
-        "-T",
-        "rspamd",
-        "rspamc",
-        "-h",
-        "127.0.0.1:11334",
-        "learn_" + label,
-        raw=raw,
+    result = json.loads(
+        compose(
+            stack,
+            "exec",
+            "-T",
+            "rspamd",
+            "rspamc",
+            "-j",
+            "-h",
+            "127.0.0.1:11334",
+            "learn_" + label,
+            raw=raw,
+        )
     )
+    if result.get("success") is True:
+        return True
+    if stack != LIVE and "less tokens than required" in result.get("error", ""):
+        return False
+    raise SeedError("Rspamd did not confirm learning")
 
 
 @contextmanager
@@ -105,7 +113,8 @@ def probe():
 
 
 def cache_id(path, raw):
-    learn(path, "spam", raw)
+    if not learn(path, "spam", raw):
+        return ""
     # Only the disposable Redis ever has its cache cleared.
     key = redis(
         path,
@@ -217,9 +226,11 @@ def checksum(path):
     return digest.hexdigest()
 
 
-def apply(db, mailboxes, batch):
+def apply(db, mailboxes, batch, acknowledge):
     backup = STATE / "dump.rdb"
     journal = STATE / "progress.json"
+    if acknowledge is not None and not journal.exists():
+        raise SeedError("No training journal")
     if not journal.exists():
         if backup.exists() or counts() != batch["start"]:
             raise SeedError("Check snapshot or changed baseline")
@@ -240,33 +251,57 @@ def apply(db, mailboxes, batch):
     if not backup.stat().st_size or checksum(backup) != progress["backup"]:
         raise SeedError("Snapshot changed")
     expected = batch["start"].copy()
-    index = 0
-    for label in LABELS:
-        for body, full, key in batch["train"][label]:
-            index += 1
-            if index > progress["done"]:
-                if not (progress["pending"] and previous(key) == label):
-                    if counts() != expected or previous(key):
-                        raise SeedError("Concurrent learning")
-                    raw = message(db, mailboxes, label, bytes.fromhex(body))
-                    if hashlib.sha256(raw).hexdigest() != full:
-                        raise SeedError("Message changed")
-                    progress["pending"] = True
-                    save(journal, progress)
-                    learn(LIVE, label, raw)
-                expected[label] += 1
-                if previous(key) != label or counts() != expected:
-                    raise SeedError("Unexpected learning result")
-                progress.update(done=index, pending=False)
-                save(journal, progress)
-            else:
-                expected[label] += 1
+    items = [(label, item) for label in LABELS for item in batch["train"][label]]
+    done = progress["done"]
+    if not 0 <= done <= len(items):
+        raise SeedError("Invalid training position")
+    for label, _ in items[:done]:
+        expected[label] += 1
+
+    # Legacy journals can lack a receipt when the live tokenizer produced
+    # a different ID. Only the operator can attest to that particular write.
+    if acknowledge is not None:
+        if (
+            not progress["pending"]
+            or "confirmed" in progress
+            or acknowledge != done + 1
+            or done >= len(items)
+        ):
+            raise SeedError("Pending position changed")
+        label, (_, _, key) = items[done]
+        expected[label] += 1
+        if previous(key) or counts() != expected:
+            raise SeedError("Cannot reconcile pending write")
+        progress.update(done=acknowledge, pending=False, acknowledged=acknowledge)
+        save(journal, progress)
+        print(json.dumps({"acknowledged": acknowledge, "counts": expected}))
+        return
+
+    for index, (label, (body, full, key)) in enumerate(items[done:], done + 1):
+        cached = previous(key)
+        confirmed = progress["pending"] and progress.get("confirmed", False)
+        if not confirmed and not (progress["pending"] and cached == label):
+            if counts() != expected or cached:
+                raise SeedError("Concurrent learning or unresolved pending write")
+            raw = message(db, mailboxes, label, bytes.fromhex(body))
+            if hashlib.sha256(raw).hexdigest() != full:
+                raise SeedError("Message changed")
+            progress.update(pending=True, confirmed=False)
+            save(journal, progress)
+            learn(LIVE, label, raw)
+            progress["confirmed"] = True
+            save(journal, progress)
+        expected[label] += 1
+        if previous(key) not in ("", label) or counts() != expected:
+            raise SeedError("Unexpected learning result")
+        progress.update(done=index, pending=False, confirmed=False)
+        save(journal, progress)
     if counts() != expected:
         raise SeedError("Counts changed")
-    print(json.dumps({"completed": index, "counts": expected}))
+    print(json.dumps({"completed": len(items), "counts": expected}))
 
 
-def execute(db, mailboxes, confirm):
+def execute(db, mailboxes, confirm, acknowledge=None):
     path = STATE / "plan.json"
     if not path.exists():
         if confirm or (STATE / "progress.json").exists():
@@ -300,13 +335,21 @@ def execute(db, mailboxes, confirm):
                         raise SeedError("Selection changed")
                     if group == "holdout" and previous(key):
                         raise SeedError("Holdout changed")
-        apply(db, mailboxes, batch)
+        apply(db, mailboxes, batch, acknowledge)
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--apply", metavar="PLAN")
+    parser.add_argument(
+        "--acknowledge-pending",
+        type=int,
+        metavar="POSITION",
+        help="record one independently verified pending write and exit",
+    )
     args = parser.parse_args()
+    if args.acknowledge_pending is not None and not args.apply:
+        parser.error("--acknowledge-pending requires --apply PLAN")
     os.umask(0o077)
     try:
         STATE.mkdir(mode=0o700, exist_ok=True)
@@ -314,7 +357,11 @@ if __name__ == "__main__":
             fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
             selected = [line.strip() for line in sys.stdin if line.strip()]
             inventory(
-                MAIL_ROOT, selected, select=lambda db: execute(db, selected, args.apply)
+                MAIL_ROOT,
+                selected,
+                select=lambda db: execute(
+                    db, selected, args.apply, args.acknowledge_pending
+                ),
             )
     except SeedError as error:
         sys.exit(f"Seed stopped. {error}.")

@@ -195,11 +195,11 @@ def check_seed():
     seed.learn(path, "ham", raw)
     assert counts() == ["1", "3"]
 
-    def invoke(token=None):
+    def invoke(token=None, ack=None):
         seed.inventory(
             seed.MAIL_ROOT,
             accounts,
-            select=lambda db: seed.execute(db, accounts, token),
+            select=lambda db: seed.execute(db, accounts, token, ack),
         )
 
     invoke()
@@ -248,13 +248,35 @@ def check_seed():
         rejected(seed.SeedError, "Unexpected learning result"),
     ):
         invoke(token)
+    # Simulate the legacy interruption with a missing preview cache ID.
+    journal = seed.STATE / "progress.json"
+    old = json.loads(journal.read_text())
+    del old["confirmed"]
+    seed.save(journal, old)
+    with (
+        patch.object(seed, "previous", return_value=""),
+        patch.object(seed, "learn", side_effect=AssertionError),
+    ):
+        with rejected(seed.SeedError, "unresolved pending"):
+            invoke(token)
+        with rejected(seed.SeedError, "position"):
+            invoke(token, 2)
+        with (
+            patch.object(seed, "counts", return_value={"spam": 3, "ham": 3}),
+            rejected(seed.SeedError, "Cannot reconcile"),
+        ):
+            invoke(token, 1)
+        invoke(token, 1)
+        with rejected(seed.SeedError, "position"):
+            invoke(token, 1)
     with (
         patch.object(seed, "message", return_value=b"changed"),
         rejected(seed.SeedError, "Message changed"),
     ):
         invoke(token)
     assert counts() == ["2", "3"]
-    invoke(token)
+    with patch.object(seed, "previous", return_value=""):
+        invoke(token)
     invoke(token)
     assert counts() == ["4", "4"]
 

@@ -20,6 +20,10 @@ Add tests where feasible and run them in GitHub Actions. Ask if in doubt.
 
 Keep Trails and related GitHub issues up to date. Close each when its acceptance criteria are met, including any required deployment or evaluation.
 
+### Verification instructions for the user
+
+When handing over a Trail or implementation, always include concise, copyable steps to try it in the final reply. Say where to run each command, which branch and prerequisites to use, what success looks like, and what you verified yourself. Include applicable Ansible tags or manual steps. Start with a dry run when available. Clearly separate production changes, explain when to stop, and include recovery steps for changes to persistent state. Link the relevant README section for details.
+
 ### Ansible Structure
 
 Follow the existing Ansible structure and add new targets where appropriate with an aligned tag. If you're in doubt about what tag to add, ask.

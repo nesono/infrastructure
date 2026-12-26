@@ -162,6 +162,161 @@ def check_feedback():
         assert counts() == ["1", "2"], counts()
 
 
+def check_seed():
+    import hashlib
+    import sys
+    from unittest import TestCase
+    from unittest.mock import patch
+
+    sys.path.insert(0, str(Path("roles/compose/files/rspamd").resolve()))
+    import seed
+
+    seed.LIVE = path
+    seed.STATE = Path(directory) / "state"
+    seed.STATE.mkdir()
+    seed.MAIL_ROOT = Path(directory) / "mail"
+    accounts = ["test@example.org"]
+    for folder in (".Archive", ".Junk"):
+        base = seed.MAIL_ROOT / accounts[0] / folder
+        (base / "new").mkdir(parents=True)
+        (base / "cur").mkdir()
+        for i in range(5):
+            words = " ".join(
+                hashlib.sha256(f"{folder}{i}{j}".encode()).hexdigest()[:10]
+                for j in range(35)
+            )
+            raw = f"From: sender@example.org\nSubject: Test\n\n{words}\n".encode()
+            (base / "cur" / str(i)).write_bytes(raw)
+    # Probe every Junk candidate, including one too short for Bayes.
+    (base / "cur" / "short").write_bytes(
+        b"From: sender@example.org\nSubject: Hello\n\nHi"
+    )
+    # This Junk message was explicitly corrected to ham. Never reverse it.
+    seed.learn(path, "ham", raw)
+    assert counts() == ["1", "3"]
+
+    assert seed.learn(path, "ham", raw) is False
+    # Deliberately bypass the preview ID check. The actual learning task
+    # must reject an attempt to reverse the previous ham correction.
+    with seed.trainer("spam") as submit:
+        assert submit(raw) is False
+    assert counts() == ["1", "3"]
+
+    def invoke(token=None, ack=None, skip=None):
+        seed.inventory(
+            seed.MAIL_ROOT,
+            accounts,
+            select=lambda db: seed.execute(db, accounts, token, ack, skip),
+        )
+
+    invoke()
+    assert counts() == ["1", "3"]
+    plan = seed.STATE / "plan.json"
+    batch = json.loads(plan.read_text())
+    assert [len(batch["train"][label]) for label in seed.LABELS] == [3, 1]
+    token = hashlib.sha256(plan.read_bytes()).hexdigest()[:16]
+    rejected = TestCase().assertRaisesRegex
+    with rejected(seed.SeedError, "Wrong plan"):
+        invoke("wrong")
+    with (
+        patch.object(seed, "previous", return_value="ham"),
+        rejected(seed.SeedError, "Holdout changed"),
+    ):
+        invoke(token)
+    with (
+        patch.object(seed, "counts", return_value={"spam": 2, "ham": 3}),
+        rejected(seed.SeedError, "changed baseline"),
+    ):
+        invoke(token)
+    backup = seed.STATE / "dump.rdb"
+    backup.touch()
+    with rejected(seed.SeedError, "Check snapshot"):
+        invoke(token)
+    backup.unlink()
+    accounts.append("other@example.org")
+    with rejected(seed.SeedError, "Selection changed"):
+        seed.execute(None, accounts, token)
+    accounts.pop()
+    assert counts() == ["1", "3"]
+    real = seed.learn
+
+    def interrupt(*args):
+        real(*args)
+        raise InterruptedError
+
+    with patch.object(seed, "learn", interrupt):
+        try:
+            invoke(token)
+        except InterruptedError:
+            pass
+    assert counts() == ["2", "3"]
+    with (
+        patch.object(seed, "counts", return_value={"spam": 3, "ham": 3}),
+        rejected(seed.SeedError, "Unexpected learning result"),
+    ):
+        invoke(token)
+    # Simulate the legacy interruption with a missing preview cache ID.
+    journal = seed.STATE / "progress.json"
+    old = json.loads(journal.read_text())
+    del old["confirmed"]
+    seed.save(journal, old)
+    with (
+        patch.object(seed, "previous", return_value=""),
+        patch.object(seed, "learn", side_effect=AssertionError),
+    ):
+        with rejected(seed.SeedError, "unresolved pending"):
+            invoke(token)
+        with rejected(seed.SeedError, "position"):
+            invoke(token, 2)
+        with (
+            patch.object(seed, "counts", return_value={"spam": 3, "ham": 3}),
+            rejected(seed.SeedError, "Cannot reconcile"),
+        ):
+            invoke(token, 1)
+        with rejected(seed.SeedError, "Cannot reconcile"):
+            invoke(token, skip=1)
+        invoke(token, 1)
+        with rejected(seed.SeedError, "position"):
+            invoke(token, 1)
+    with (
+        patch.object(seed, "message", return_value=b"changed"),
+        rejected(seed.SeedError, "Message changed"),
+    ):
+        invoke(token)
+    assert counts() == ["2", "3"]
+    # Rehearse a legacy pending duplicate and a second duplicate returned
+    # by the controller. Neither may increment expected counts on restart.
+    saved = json.loads(journal.read_text())
+    seed.save(journal, dict(saved, pending=True))
+    with (
+        patch.object(seed, "previous", return_value=""),
+        patch.object(seed, "learn", side_effect=AssertionError),
+    ):
+        invoke(token, skip=2)
+        with rejected(seed.SeedError, "position"):
+            invoke(token, skip=2)
+    with (
+        patch.object(seed, "learn", side_effect=[False, InterruptedError]),
+        rejected(InterruptedError, ""),
+    ):
+        invoke(token)
+    assert json.loads(journal.read_text())["duplicates"] == [2, 3]
+    assert counts() == ["2", "3"]
+    seed.save(journal, saved)
+    with patch.object(seed, "previous", return_value=""):
+        invoke(token)
+    invoke(token)
+    assert counts() == ["4", "4"]
+    # Reuse a freshly learned spam fixture in the opposite direction.
+    fixtures = {
+        hashlib.sha256(entry.read_bytes()).hexdigest(): entry
+        for entry in (base / "cur").iterdir()
+    }
+    with seed.trainer("ham") as submit:
+        assert submit(fixtures[batch["train"]["spam"][0][1]].read_bytes()) is False
+    assert counts() == ["4", "4"]
+
+
 with tempfile.TemporaryDirectory(prefix="bayes") as directory:
     path = Path(directory) / "compose.json"
     path.write_text(json.dumps(stack))
@@ -186,6 +341,16 @@ with tempfile.TemporaryDirectory(prefix="bayes") as directory:
         )
         assert counts() == ["1", "1"], counts()
         check_feedback()
+        compose("start", "rspamd")
+        compose(
+            "exec",
+            "-T",
+            "rspamd",
+            "sh",
+            "-c",
+            "for i in $(seq 1 30); do rspamc stat && exit 0; sleep 1; done; exit 1",
+        )
+        check_seed()
         redis("SAVE")
         # Reload a copy into an empty data volume.
         snapshot = str(Path(directory) / "dump.rdb")
@@ -194,7 +359,7 @@ with tempfile.TemporaryDirectory(prefix="bayes") as directory:
         compose("create", "redis_rspamd")
         compose("cp", snapshot, "redis_rspamd:/data/dump.rdb")
         compose("up", "-d", "--wait", "redis_rspamd")
-        assert counts() == ["1", "2"], counts()
+        assert counts() == ["4", "4"], counts()
     except Exception:
         print(compose("logs", "--tail", "15", "dovecot", "rspamd"))
         raise

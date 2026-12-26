@@ -405,6 +405,83 @@ inbound delivery, match the message ID in the Rspamd logs to confirm scanning.
 To roll back, revert the Compose changes and recreate Postfix before removing
 the Rspamd service.
 
+### Compare Rspamd and SpamAssassin
+
+Run from the repository root with administrator SSH access. The default preview
+streams the script to green, reads the previous 24 hours ending ten minutes ago,
+and prints aggregate JSON. It installs nothing and never submits mail.
+Use `--hours 6` for a shorter window (1–24 hours).
+
+```sh
+ssh green 'python3 -B - --hours 6' < roles/compose/files/rspamd/compare.py
+```
+
+Check `traffic.inbound`, `traffic.matched`, `matched_percent` and `gaps` first.
+If traffic is expected but missing, or coverage is poor, investigate the log
+sources before drawing conclusions. A Docker container replacement can remove
+earlier Rspamd logs. The first observed scan hour includes the matching margin.
+The host needs Python 3.10+, Docker Compose, the current and optionally previous
+uncompressed syslog, and the same local timezone as rsyslog. Traditional
+syslog timestamps lack a year and UTC offset. Avoid interpreting the repeated
+hour at the autumn clock change.
+
+The collector starts with Postfix SMTP queue assignments, excludes authenticated
+submissions, and uses the queue ID and Message-ID to match Rspamd and Postfix
+cleanup. It joins native spamd verdicts by Message-ID, ignoring duplicate
+container forwarding. The five-minute tolerance either side of the assignment
+allows for scan latency. Missing, ambiguous or reused identifiers can prevent
+matching. Orphan events are counted separately from unmatched queue assignments.
+End-of-message milter rejections include messages never delivered. The report
+separates explicit DMARC rejections and leaves other causes unattributed.
+Rejections before a queue ID exists are outside this comparison.
+
+- For each candidate Rspamd cutoff (5, 10, 15), compare scores at or above the
+  cutoff with spamd's spam verdict. These cutoffs do not change delivery.
+  `both`, `neither`, `sa_only` and `rspamd_only` count matched messages.
+  Absent counts are zero. Disagreement needs independent labels before it
+  can establish a false positive or missed spam. A spam verdict alone does
+  not establish SMTP rejection.
+- Scores stay separate. SpamAssassin's result log uses rounded scores.
+  Scan durations are engine timings in milliseconds. Hourly files contain
+  percentiles. The summary weights means by sample count. `resources_now`
+  samples Docker CPU and memory at collection time. Postfix includes spamd
+  and other processes. A missing resource sample is unavailable, not zero.
+- Compare periods before and from the first retained hour with a matched,
+  nonzero Bayes contribution. This is an observed boundary. Neural counts
+  describe zero-weight predictions and are independent of Bayes.
+- Raw records and identifiers remain in memory on green. Keep aggregate
+  reports private. No messages, addresses or queue IDs belong in issue updates.
+
+#### Optional hourly collection
+
+After reviewing the preview, install with the dedicated playbook. It leaves
+the Compose deployment and root crontab alone. No service restart is needed.
+
+```sh
+ansible-playbook -i production/hosts rspamd_comparison.yml --check --diff
+ansible-playbook -i production/hosts rspamd_comparison.yml
+```
+
+At minute 15, the cron job records the preceding full UTC hour. It keeps
+42 days of root-only hourly JSON files under `/var/lib/rspamd-comparison`.
+It never rewrites an existing hour or backfills missed runs. After the first
+run, use these commands on green to inspect coverage and the rolling report.
+
+```sh
+ls -lt /var/lib/rspamd-comparison | head
+/usr/local/sbin/rspamd-comparison --summary
+```
+
+Check the last interval end, missing hours and match coverage over four to
+six weeks. A gap at either end of the series is outside the missing-hour
+counter. Stop scheduling with the following command from the repository
+root. It leaves the reader and reports in place for review. Automatic
+retention stops with the job.
+
+```sh
+ansible-playbook -i production/hosts rspamd_comparison.yml -e comparison_enabled=false
+```
+
 ### Open the Rspamd administrator interface
 
 Use a trusted single-user workstation with administrator SSH access to

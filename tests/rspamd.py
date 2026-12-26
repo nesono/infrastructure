@@ -2,6 +2,7 @@
 
 import imaplib
 import json
+import smtplib
 import subprocess
 import tempfile
 from pathlib import Path
@@ -32,10 +33,27 @@ configs = {
 # local authentication. Keep the listener on loopback and omit production SQL.
 dovecot = source["services"]["dovecot"]
 files = Path("roles/compose/files/dovecot").resolve()
+production_config = (files / "dovecot.conf").read_text()
+
+
+def dovecot_block(name):
+    # Top-level blocks close at column zero, nested blocks are indented.
+    start = production_config.index(f"\n{name} {{") + 1
+    end = production_config.index("\n}\n", start) + 3
+    return production_config[start:end]
+
+
 configs["imap_test"] = {
-    "content": (files / "dovecot.conf").read_text().split("protocols =", 1)[0]
+    "content": production_config.split("protocols =", 1)[0]
+    + dovecot_block("protocol lmtp")
+    + dovecot_block("sieve_script personal")
     + """
-protocols = imap
+protocols = imap lmtp
+service lmtp {
+  inet_listener lmtp {
+    port = 2424
+  }
+}
 ssl = no
 auth_allow_cleartext = yes
 mail_home = /srv/mail/%{user}
@@ -53,7 +71,7 @@ services["dovecot"] = {
     "image": dovecot["image"],
     "entrypoint": ["dovecot", "-F", "-c", "/etc/dovecot/test.conf"],
     "configs": [{"source": "imap_test", "target": "/etc/dovecot/test.conf"}],
-    "ports": ["127.0.0.1::143"],
+    "ports": ["127.0.0.1::143", "127.0.0.1::2424"],
     "tmpfs": ["/srv/mail:uid=3000,gid=8,mode=0700"],
     "volumes": [
         f"{files}/feedback:/etc/dovecot/feedback:ro",
@@ -120,14 +138,53 @@ def counts():
     return redis("HMGET", "RS", "learns_spam", "learns_ham").splitlines()
 
 
+def dovecot_port(port):
+    return int(compose("port", "dovecot", str(port)).rsplit(":", 1)[1])
+
+
+def check_automatic_filing():
+    # Exercise delivery through Sieve. IMAP APPEND bypasses LMTP.
+    before = counts()
+    user = "filing@example.org"
+    with imaplib.IMAP4("127.0.0.1", dovecot_port(143), timeout=10) as client:
+        client.login(user, "test")
+        assert client.create("Junk")[0] == "OK"
+        compose(
+            "exec",
+            "-T",
+            "-u",
+            "3000:8",
+            "dovecot",
+            "sh",
+            "-ec",
+            'cat > "$1"',
+            "sh",
+            f"/srv/mail/{user}/dovecot.sieve",
+            message='require "fileinto"; fileinto "Junk";\n',
+        )
+        with smtplib.LMTP(
+            "127.0.0.1",
+            dovecot_port(2424),
+            timeout=10,
+        ) as relay:
+            assert not relay.sendmail(
+                "sender@example.org",
+                [user],
+                f"From: sender@example.org\nTo: {user}\nSubject: Automatic filing\n\n"
+                "Here are the first rehearsal schedules for next Thursday at the new "
+                "local school theatre. Please remember to bring your instruments along.",
+            )
+        assert client.select("Junk")[1] == [b"1"]
+        assert counts() == before, counts()
+
+
 def check_feedback():
-    port = int(compose("port", "dovecot", "143").split(":")[-1])
     message = (
         b"From: sender@example.org\r\nSubject: Rehearsal\r\n\r\n"
         b"The rehearsal runs late again and we have some more time to adjust "
         b"our favourite phrases before the concert starts tomorrow."
     )
-    with imaplib.IMAP4("127.0.0.1", port, timeout=10) as client:
+    with imaplib.IMAP4("127.0.0.1", dovecot_port(143), timeout=10) as client:
         client.login("tester", "test")
         for folder in ("Junk", "Archive", "Projects", "Trash", "Drafts", "Sent"):
             assert client.create(folder)[0] == "OK"
@@ -340,6 +397,7 @@ with tempfile.TemporaryDirectory(prefix="bayes") as directory:
             "Please review the attached minutes before our monthly planning meeting on Wednesday afternoon in the conference room",
         )
         assert counts() == ["1", "1"], counts()
+        check_automatic_filing()
         check_feedback()
         compose("start", "rspamd")
         compose(

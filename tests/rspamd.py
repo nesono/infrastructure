@@ -187,6 +187,10 @@ def check_seed():
             )
             raw = f"From: sender@example.org\nSubject: Test\n\n{words}\n".encode()
             (base / "cur" / str(i)).write_bytes(raw)
+    # Probe every Junk candidate, including one too short for Bayes.
+    (base / "cur" / "short").write_bytes(
+        b"From: sender@example.org\nSubject: Hello\n\nHi"
+    )
     # This Junk message was explicitly corrected to ham. Never reverse it.
     seed.learn(path, "ham", raw)
     assert counts() == ["1", "3"]

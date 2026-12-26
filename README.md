@@ -428,6 +428,54 @@ counts. An unexpected shutdown can lose samples since the last snapshot.
 Run `python3 tests/rspamd.py` from the repository root with Docker to exercise
 learning and snapshot recovery on disposable volumes using synthetic mail.
 
+### Observe Rspamd neural classification
+
+Deploy from the repository root with the existing private Redis service running.
+This reconciles the whole Compose project. No additional provisioning is needed
+on green.
+
+```sh
+ansible-playbook -i production/hosts green_nesono.yml --tags hot_compose
+```
+
+On green, verify that the configuration is valid and `neural` appears in the
+enabled modules. Check both class pools without printing messages or vectors.
+
+```sh
+dc exec -T rspamd rspamadm configtest
+dc exec -T rspamd rspamadm configdump -m | grep neural
+dc exec -T redis_rspamd redis-cli --scan --pattern 'rn_*_set' |
+  while read -r key; do
+    printf '%s ' "$key"
+    dc exec -T redis_rspamd redis-cli SCARD "$key" </dev/null
+  done
+```
+
+The neural model learns from Rspamd scan features. Only queued external
+messages are eligible. Spam needs a score of at least 15 and multiple positive
+signals. Ham needs a score of -3 or lower. The module balances the classes and
+deduplicates feature vectors. It starts with empty pools, so the scan can return
+no keys initially. The first training cycle needs 1,000 distinct vectors per
+class. The Bayes counters, IMAP corrections and historical seed are separate.
+Do not rerun the seed script.
+
+After training, look for a loaded model and count recent neural predictions.
+Keep raw logs private.
+
+```sh
+dc logs --tail 2000 rspamd | grep -Ei 'loaded ANN|rejected ANN|saved ANN|trained ANN' | tail -10
+dc logs --tail 2000 rspamd | grep -oE 'NEURAL_OBS_(SPAM|HAM)' | sort | uniq -c
+```
+
+`NEURAL_OBS_SPAM` and `NEURAL_OBS_HAM` contribute zero points. SpamAssassin
+still controls enforcement. A missing prediction before a model is available
+is expected. To roll back, revert the neural Compose changes and rerun
+`hot_compose`. Preserve the shared Redis volume so Bayes data remains intact.
+
+Run `python3 tests/rspamd.py` locally with Docker to exercise both classifiers.
+The neural test uses a small synthetic profile and accelerated training on a
+disposable stack. Only that stack publishes a scanner port on loopback.
+
 ### Preview historical Rspamd training samples
 
 This one-time inventory reads selected Maildirs and reports aggregate counts.

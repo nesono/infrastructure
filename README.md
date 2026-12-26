@@ -519,8 +519,15 @@ dc exec -T redis_rspamd redis-cli HMGET RS learns_spam learns_ham
 
 Apply checks the selection, makes a synchronous Redis snapshot in
 `/root/rspamd-seed/dump.rdb` (allow disk space and a brief pause), then
-checks the cache and counters around each write. The live controller uses
-its normal logging policy. Repeat the same command with the same selection
+checks the cache and counters around each write. Apply starts up to two temporary
+Rspamd workers on the internal Redis network, one per class, with container
+logging disabled and the controller bound to loopback. Allow memory for both.
+They write to the shared Redis model. Each worker treats either cached label
+as a duplicate during the actual learning request. Only the temporary workers
+override Rspamd 4.3.4's cache lookup script. Verify the guard against both
+labels before changing the pinned image. IMAP corrections are unchanged.
+
+Repeat the same command with the same selection
 to resume after interruption. Keep the plan, snapshot and progress together.
 If counts or labels drift, stop and investigate. To refresh a stale preview
 **before any writes**, move the state directory aside and preview again.
@@ -538,11 +545,26 @@ one-based pending entry (journal `done` plus one).
 python3 /root/seed.py --apply PLAN --acknowledge-pending POSITION < /root/rspamd-mailboxes
 ```
 
-This checks the legacy journal, backup, missing cache ID and exact counters,
+This checks the pending journal, backup, missing cache ID and exact counters,
 records one acknowledgement and exits without submitting mail. Verify the
 reported counts before resuming with the original apply command. If uncertain,
 preserve all state and investigate. New runs record the controller's explicit
 success response and verify the counter change even if the cache ID differs.
+
+If the controller explicitly logged that the pending message was already
+learned under the requested label and neither counter advanced, use this
+command instead. It records a duplicate and exits without submitting mail.
+
+```sh
+python3 /root/seed.py --apply PLAN --skip-duplicate POSITION < /root/rspamd-mailboxes
+```
+
+New runs skip explicit duplicate responses only when both counters
+stay unchanged. Skipped entries count toward processed entries but add no
+learns. The frozen plan never substitutes holdout messages. Final class totals
+can therefore differ. The guard protects the ID seen at write time. It cannot
+identify a prior learn that used another ID or expired from the cache.
+Keep other learners idle because cache lookup and training are separate operations.
 
 Keep the holdout out of the seed batch. Once both classes reach 200, evaluate
 the reserved messages separately and report only aggregate Bayes results.

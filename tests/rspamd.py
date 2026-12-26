@@ -195,11 +195,18 @@ def check_seed():
     seed.learn(path, "ham", raw)
     assert counts() == ["1", "3"]
 
-    def invoke(token=None, ack=None):
+    assert seed.learn(path, "ham", raw) is False
+    # Deliberately bypass the preview ID check. The actual learning task
+    # must reject an attempt to reverse the previous ham correction.
+    with seed.trainer("spam") as submit:
+        assert submit(raw) is False
+    assert counts() == ["1", "3"]
+
+    def invoke(token=None, ack=None, skip=None):
         seed.inventory(
             seed.MAIL_ROOT,
             accounts,
-            select=lambda db: seed.execute(db, accounts, token, ack),
+            select=lambda db: seed.execute(db, accounts, token, ack, skip),
         )
 
     invoke()
@@ -266,6 +273,8 @@ def check_seed():
             rejected(seed.SeedError, "Cannot reconcile"),
         ):
             invoke(token, 1)
+        with rejected(seed.SeedError, "Cannot reconcile"):
+            invoke(token, skip=1)
         invoke(token, 1)
         with rejected(seed.SeedError, "position"):
             invoke(token, 1)
@@ -275,9 +284,36 @@ def check_seed():
     ):
         invoke(token)
     assert counts() == ["2", "3"]
+    # Rehearse a legacy pending duplicate and a second duplicate returned
+    # by the controller. Neither may increment expected counts on restart.
+    saved = json.loads(journal.read_text())
+    seed.save(journal, dict(saved, pending=True))
+    with (
+        patch.object(seed, "previous", return_value=""),
+        patch.object(seed, "learn", side_effect=AssertionError),
+    ):
+        invoke(token, skip=2)
+        with rejected(seed.SeedError, "position"):
+            invoke(token, skip=2)
+    with (
+        patch.object(seed, "learn", side_effect=[False, InterruptedError]),
+        rejected(InterruptedError, ""),
+    ):
+        invoke(token)
+    assert json.loads(journal.read_text())["duplicates"] == [2, 3]
+    assert counts() == ["2", "3"]
+    seed.save(journal, saved)
     with patch.object(seed, "previous", return_value=""):
         invoke(token)
     invoke(token)
+    assert counts() == ["4", "4"]
+    # Reuse a freshly learned spam fixture in the opposite direction.
+    fixtures = {
+        hashlib.sha256(entry.read_bytes()).hexdigest(): entry
+        for entry in (base / "cur").iterdir()
+    }
+    with seed.trainer("ham") as submit:
+        assert submit(fixtures[batch["train"]["spam"][0][1]].read_bytes()) is False
     assert counts() == ["4", "4"]
 
 

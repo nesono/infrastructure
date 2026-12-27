@@ -18,18 +18,21 @@ jobs:
       - name: Prepare Ansible lint without relying on Galaxy
         shell: bash
         run: |
-          root="$HOME/.ansible/collections/ansible_collections/community"
-          mkdir -p "$root"
+          root="$HOME/.ansible/collections/ansible_collections"
           fetch_collection() {
-            git clone --quiet --depth 1 --branch "$2" \
-              "https://github.com/ansible-collections/community.$1.git" "$root/${3:-$1}"
+            local name="$1" version="$2" repo="${3:-$1}"
+            mkdir -p "$root/${name%%.*}"
+            git clone --quiet --depth 1 --branch "$version" \
+              "https://github.com/ansible-collections/$repo.git" "$root/${name/./\/}"
           }
-          # community.docker requires this library under its versioned name.
-          fetch_collection library_inventory_filtering 1.1.1 library_inventory_filtering_v1
           yq -r '.collections[] | [.name, .version] | @tsv' requirements.yml |
             while read -r name version; do
-              fetch_collection "${name#community.}" "$version"
+              fetch_collection "$name" "$version"
             done
+          # Test Docker's minimum supported inventory library from its upstream tag.
+          constraint=$(yq -er '.dependencies."community.library_inventory_filtering_v1"' "$root/community/docker/galaxy.yml")
+          [[ "$constraint" =~ ^\>=[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          fetch_collection community.library_inventory_filtering_v1 "${constraint:2}" community.library_inventory_filtering
           set -o noclobber
           echo 'offline: true' > .ansible-lint
       - uses: j178/prek-action@a823005f58e444f53aa44082571ac2cc45c38a87 # v3.1.3

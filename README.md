@@ -256,6 +256,11 @@ and preserves the previous contents at `/root/crontab.before-ansible` (with
 Ansible backups on subsequent replacements). Keep additional host-specific jobs
 in the reference before deploying.
 
+The temporary [spam comparison job](#optional-hourly-collection) is an exception.
+Its dedicated playbook manages `/etc/cron.d/rspamd-comparison` so enabling or
+removing a time-limited evaluation never replaces the permanent root crontab.
+Check this file separately when auditing host jobs.
+
 The reference includes the following nightly maintenance entry:
 
 ```cron

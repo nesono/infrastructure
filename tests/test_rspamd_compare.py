@@ -118,15 +118,24 @@ class ComparisonTest(unittest.TestCase):
             (root / "keep.json").touch()
             first = compare.compare(mail(), [scan()], START, END)
             second = compare.compare(mail(), [scan(16, "BAYES_SPAM(1.2)")], START, END)
+            second.update(
+                start_utc=compare.utc(END + 3600),
+                end_utc_exclusive=compare.utc(END + 7200),
+            )
             with patch.object(
                 compare, "collect", side_effect=[first, second]
             ) as collect:
                 compare.record(root, END)
                 compare.record(root, END)
-                compare.record(root, END + 3600)
+                compare.record(root, END + 7200)
                 self.assertEqual(collect.call_count, 2)
             result = compare.rollup(root)
             self.assertEqual(result["traffic"]["matched"], 2)
             self.assertEqual(len(result["periods"]), 2)
+            self.assertEqual(result["missing_hours_between_reports"], 1)
+            self.assertEqual(
+                result["periods"]["from_first_observed_bayes_hour"]["thresholds"]["15"],
+                {"rspamd_only": 1},
+            )
             self.assertEqual(len(compare.reports(root)), 2)
             self.assertTrue((root / "keep.json").exists())

@@ -441,7 +441,7 @@ def main():
 if __name__ == "__main__":
     try:
         main()
-    except (OSError, ValueError, KeyError, RuntimeError, subprocess.SubprocessError):
+    except (OSError, ValueError, RuntimeError, subprocess.SubprocessError) as error:
         sys.exit(
-            "Report unavailable. Check syslog, Docker services, timestamps and archive permissions."
+            f"Report unavailable ({type(error).__name__}). Check syslog, Docker services, timestamps and archive permissions."
         )

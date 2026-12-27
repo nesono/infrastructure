@@ -11,7 +11,9 @@ are made in this repository and copied to the server by Ansible.
 ## Local checks
 
 Run `prek run --all-files` from the repository root to reproduce the CI
-checks. CI uses prek 0.5.10 with the hooks in `.pre-commit-config.yaml`.
+checks. The [workflow](.github/workflows/prek.yml) pins prek and uses the
+hooks in `.pre-commit-config.yaml`. CI fetches the collections from upstream
+Git tags so Ansible lint can run without contacting Galaxy.
 To run them on staged files before each commit, use `prek install`.
 
 ## Current services

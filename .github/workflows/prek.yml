@@ -10,9 +10,28 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
       - uses: actions/setup-python@v6
         with:
           python-version: "3.14"
+      - name: Prepare Ansible lint without relying on Galaxy
+        shell: bash
+        run: |
+          root="$HOME/.ansible/collections/ansible_collections/community"
+          mkdir -p "$root"
+          fetch_collection() {
+            git clone --quiet --depth 1 --branch "$2" \
+              "https://github.com/ansible-collections/community.$1.git" "$root/${3:-$1}"
+          }
+          # community.docker requires this library under its versioned name.
+          fetch_collection library_inventory_filtering 1.1.1 library_inventory_filtering_v1
+          yq -r '.collections[] | [.name, .version] | @tsv' requirements.yml |
+            while read -r name version; do
+              fetch_collection "${name#community.}" "$version"
+            done
+          set -o noclobber
+          echo 'offline: true' > .ansible-lint
       - uses: j178/prek-action@a823005f58e444f53aa44082571ac2cc45c38a87 # v3.1.3
         with:
           prek-version: "0.5.10"

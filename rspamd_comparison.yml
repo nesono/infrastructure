@@ -1,0 +1,33 @@
+- name: Manage the aggregate spam filter comparison report
+  hosts: green
+  become: true
+  gather_facts: false
+  vars:
+    comparison_enabled: true
+  tasks:
+    - name: Keep reports private and outside the mail volumes
+      ansible.builtin.file:
+        path: /var/lib/rspamd-comparison
+        state: directory
+        owner: root
+        group: root
+        mode: "0700"
+      when: comparison_enabled | bool
+
+    - name: Install the comparison script
+      ansible.builtin.copy:
+        src: roles/compose/files/rspamd/compare.py
+        dest: /usr/local/sbin/rspamd-comparison
+        owner: root
+        group: root
+        mode: "0750"
+      when: comparison_enabled | bool
+
+    - name: Manage a separate hourly job without replacing root's crontab
+      ansible.builtin.cron:
+        name: Collect aggregate spam filter comparisons
+        cron_file: rspamd-comparison
+        user: root
+        minute: "15"
+        job: "/usr/bin/timeout 300 /usr/bin/nice -n 15 /usr/local/sbin/rspamd-comparison --record"
+        state: "{{ (comparison_enabled | bool) | ternary('present', 'absent') }}"

@@ -8,6 +8,15 @@ than a permanent server. The current instance is `green`, running Ubuntu
 The commands below use the current `green_nesono.yml` playbook. Routine changes
 are made in this repository and copied to the server by Ansible.
 
+## Local checks
+
+Run `prek run --all-files` from the repository root to reproduce the CI
+checks. The [workflow](.github/workflows/prek.yml) pins prek and uses the
+hooks in `.pre-commit-config.yaml`. CI fetches the collections from upstream
+Git tags and runs Ansible lint offline. Local runs use the default Ansible
+lint configuration and may contact Galaxy to install missing collections.
+To run them on staged files before each commit, use `prek install`.
+
 ## Current services
 
 The service definitions, image tags, mounts, networks, and secrets are in

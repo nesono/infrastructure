@@ -18,6 +18,9 @@ jobs:
       - name: Prepare Ansible lint without relying on Galaxy
         shell: bash
         run: |
+          # When adding collections to requirements.yml, check their upstream
+          # repositories and dependencies. This step assumes ansible-collections
+          # GitHub repos and only installs the current Docker dependency explicitly.
           root="$HOME/.ansible/collections/ansible_collections"
           fetch_collection() {
             local name="$1" version="$2" repo="${3:-$1}"

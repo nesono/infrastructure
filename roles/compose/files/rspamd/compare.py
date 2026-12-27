@@ -341,6 +341,11 @@ def reports(directory):
 
 
 def record(directory, end):
+    cutoff = time.strftime("%Y%m%d%H.json", time.gmtime(end - HOURS * 3600))
+    for path in reports(directory):
+        if path.name < cutoff:
+            path.unlink()
+
     # One immutable file per complete UTC hour. Retries preserve earlier coverage.
     start = end - 3600
     destination = directory / time.strftime("%Y%m%d%H.json", time.gmtime(start))
@@ -350,10 +355,6 @@ def record(directory, end):
             json.dump(result, tmp)
             tmp.flush()
             os.link(tmp.name, destination)
-    cutoff = time.strftime("%Y%m%d%H.json", time.gmtime(end - HOURS * 3600))
-    for path in reports(directory):
-        if path.name < cutoff:
-            path.unlink()
 
 
 def rollup(directory):

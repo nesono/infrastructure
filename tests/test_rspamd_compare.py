@@ -111,6 +111,15 @@ class ComparisonTest(unittest.TestCase):
             ]
         )
 
+    def test_expiry_runs_even_when_collection_fails(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "2000010100.json").touch()
+            with patch.object(compare, "collect", side_effect=RuntimeError):
+                with self.assertRaises(RuntimeError):
+                    compare.record(root, END)
+            self.assertEqual(compare.reports(root), [])
+
     def test_archive_is_idempotent_and_expires_only_reports(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)

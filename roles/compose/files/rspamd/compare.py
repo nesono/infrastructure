@@ -302,8 +302,24 @@ def metrics(rows):
     }
 
 
+SYSLOGS = (Path("/var/log/syslog.1"), Path("/var/log/syslog"))
+
+
+def oldest_syslog():
+    now = time.time()
+    for path in SYSLOGS:
+        if path.exists():
+            with path.open(errors="replace") as log:
+                for line in log:
+                    try:
+                        return syslog_time(line, now)
+                    except ValueError:
+                        continue
+    sys.exit("No readable syslog timestamps for review.")
+
+
 def system_lines(start):
-    for path in (Path("/var/log/syslog.1"), Path("/var/log/syslog")):
+    for path in SYSLOGS:
         if path.suffix and (
             not path.exists() or path.stat().st_mtime < start - 2 * SKEW
         ):
@@ -522,7 +538,16 @@ def main():
                 )
             end = requested
         review = Review(args.threshold or 10, args.direction or "either", args.show_ids)
-        print(json.dumps(collect(end - args.hours * 3600, end, review), indent=2))
+        start = end - args.hours * 3600
+        oldest = oldest_syslog()
+        if end <= oldest:
+            parser.error(f"window predates available syslog starting at {utc(oldest)}")
+        report = collect(start, end, review)
+        if start < oldest:
+            report["coverage_warning"] = (
+                f"Partial window. Available syslog starts at {utc(oldest)}."
+            )
+        print(json.dumps(report, indent=2))
         return
     if args.record:
         record(ARCHIVE, end // 3600 * 3600)

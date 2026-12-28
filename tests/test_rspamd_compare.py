@@ -217,8 +217,35 @@ class ComparisonTest(unittest.TestCase):
                 ],
             ),
             patch("time.time", return_value=END + 600),
+            patch.object(compare, "oldest_syslog", return_value=START + 1),
             patch.object(compare, "collect", return_value={}) as collect,
-            patch("builtins.print"),
+            patch("builtins.print") as output,
         ):
             compare.main()
             collect.assert_called_once_with(START, END, compare.Review())
+            self.assertIn("coverage_warning", json.loads(output.call_args.args[0]))
+
+    def test_review_rejects_unavailable_windows(self):
+        for end in (END + 601, END + 1, END - compare.HOURS * 3600 - 1, END - 3600):
+            stamp = compare.utc(end).replace("+00:00", "Z")
+            with (
+                patch("sys.argv", ["compare", "--disagreements", "--end-utc", stamp]),
+                patch("sys.stderr"),
+                patch("time.time", return_value=END + 600),
+                patch.object(compare, "oldest_syslog", return_value=START),
+                patch.object(compare, "collect") as collect,
+                self.assertRaises(SystemExit) as error,
+            ):
+                compare.main()
+            self.assertEqual(error.exception.code, 2)
+            collect.assert_not_called()
+
+    def test_oldest_available_syslog(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "syslog"
+            path.write_text("invalid\n" + log("event") + "\n")
+            with (
+                patch.object(compare, "SYSLOGS", [path.with_suffix(".1"), path]),
+                patch("time.time", return_value=END),
+            ):
+                self.assertEqual(compare.oldest_syslog(), START + 60)

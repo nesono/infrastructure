@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Compare inbound scans on green. Only aggregate values leave the process."""
+"""Compare inbound scans on green. Aggregate by default, with optional private disagreement review."""
 
 import argparse
 import json
@@ -10,6 +10,7 @@ import sys
 import tempfile
 import time
 from collections import Counter, defaultdict
+from dataclasses import dataclass
 from datetime import datetime, timezone
 from pathlib import Path
 from statistics import mean, median
@@ -64,7 +65,21 @@ def summary(values):
     }
 
 
-def compare(system, scanner, start, end):
+@dataclass(frozen=True)
+class Review:
+    threshold: int = 10
+    direction: str = "either"
+    show_ids: bool = False
+
+
+def verdict(score, flagged, threshold):
+    if score >= threshold:
+        return "both" if flagged else "rspamd_only"
+    return "sa_only" if flagged else "neither"
+
+
+def compare(system, scanner, start, end, review=None):
+    disagreements = []
     # Delivery time defines the window. Keep neighbouring evidence so a scan
     # crossing the window edge is neither lost nor matched to two deliveries.
     clients = defaultdict(list)
@@ -192,6 +207,23 @@ def compare(system, scanner, start, end):
                 continue
             flagged, sa, st = verdicts[0]
             totals["matched"] += 1
+            if review:
+                direction = verdict(rs, flagged, review.threshold)
+                if direction in ("rspamd_only", "sa_only") and review.direction in (
+                    "either",
+                    direction,
+                ):
+                    row = {
+                        "time_utc": utc(t),
+                        "direction": direction,
+                        "rspamd_score": rs,
+                        "sa_logged_score": sa,
+                        "sa_flagged": flagged,
+                        "rejected": bool(rejects),
+                    }
+                    if review.show_ids:
+                        row["message_id"] = f"<{mid}>"
+                    disagreements.append(row)
             if rejects:
                 rejected["matched"] += 1
             groups["bayes_contributed" if bayes else "no_bayes_contribution"].append(
@@ -215,7 +247,7 @@ def compare(system, scanner, start, end):
         for t, _ in rows
         if start <= t < end and not nearby(mail_ids.get(m, []), t)
     )
-    return {
+    report = {
         "start_utc": utc(start),
         "end_utc_exclusive": utc(end),
         "first_scan_hour_in_padded_window_utc": first_scan,
@@ -223,8 +255,24 @@ def compare(system, scanner, start, end):
         "matched_percent": coverage(totals),
         "gaps": dict(gaps),
         "end_of_message_rejections": dict(rejected),
-        "matched": {k: metrics(rows) for k, rows in groups.items()},
     }
+    if review:
+        report.update(
+            threshold=review.threshold,
+            direction=review.direction,
+            disagreements=sorted(disagreements, key=lambda row: row["time_utc"]),
+        )
+        if (
+            not totals["inbound"]
+            or totals["matched"] != totals["inbound"]
+            or any(gaps.values())
+        ):
+            report["warning"] = (
+                "No inbound traffic or incomplete matching. Check log retention and gaps."
+            )
+    else:
+        report["matched"] = {k: metrics(rows) for k, rows in groups.items()}
+    return report
 
 
 def coverage(totals):
@@ -246,10 +294,7 @@ def metrics(rows):
         "thresholds": {
             threshold: dict(
                 Counter(
-                    ("both" if flag else "rspamd_only")
-                    if score >= threshold
-                    else ("sa_only" if flag else "neither")
-                    for score, flag in zip(rs, flagged)
+                    verdict(score, flag, threshold) for score, flag in zip(rs, flagged)
                 )
             )
             for threshold in THRESHOLDS
@@ -257,8 +302,24 @@ def metrics(rows):
     }
 
 
+SYSLOGS = (Path("/var/log/syslog.1"), Path("/var/log/syslog"))
+
+
+def oldest_syslog():
+    now = time.time()
+    for path in SYSLOGS:
+        if path.exists():
+            with path.open(errors="replace") as log:
+                for line in log:
+                    try:
+                        return syslog_time(line, now)
+                    except ValueError:
+                        continue
+    sys.exit("No readable syslog timestamps for review.")
+
+
 def system_lines(start):
-    for path in (Path("/var/log/syslog.1"), Path("/var/log/syslog")):
+    for path in SYSLOGS:
         if path.suffix and (
             not path.exists() or path.stat().st_mtime < start - 2 * SKEW
         ):
@@ -273,7 +334,7 @@ def system_lines(start):
                     yield line
 
 
-def collect(start, end):
+def collect(start, end, review=None):
     cmd = COMPOSE + [
         "logs",
         "--no-color",
@@ -292,10 +353,11 @@ def collect(start, end):
         text=True,
         errors="replace",
     ) as proc:
-        result = compare(system_lines(start), proc.stdout, start, end)
+        result = compare(system_lines(start), proc.stdout, start, end, review)
         if proc.wait():
             raise RuntimeError("Cannot read scanner logs")
-    result["resources_now"] = resources()
+    if not review:
+        result["resources_now"] = resources()
     return result
 
 
@@ -430,8 +492,63 @@ def main():
     mode.add_argument(
         "--hours", type=int, choices=range(1, 25), default=24, metavar="1..24"
     )
+    parser.add_argument(
+        "--disagreements",
+        action="store_true",
+        help="review matched disagreements from live logs",
+    )
+    parser.add_argument(
+        "--threshold",
+        type=int,
+        choices=THRESHOLDS,
+        help="Rspamd cutoff for review (default 10)",
+    )
+    parser.add_argument("--direction", choices=("either", "rspamd_only", "sa_only"))
+    parser.add_argument(
+        "--show-ids",
+        action="store_true",
+        help="include Message-IDs on a private terminal",
+    )
+    parser.add_argument(
+        "--end-utc", metavar="YYYY-MM-DDTHH:MM:SSZ", help="exclusive review window end"
+    )
     args = parser.parse_args()
+    if not args.disagreements and (
+        args.threshold or args.direction or args.show_ids or args.end_utc is not None
+    ):
+        parser.error("review options require --disagreements")
     end = int(time.time()) - 2 * SKEW
+    if args.disagreements:
+        if args.record or args.summary:
+            parser.error("review cannot read or write the archive")
+        if args.show_ids and not sys.stdout.isatty():
+            parser.error("--show-ids requires a private terminal")
+        if args.end_utc is not None:
+            try:
+                requested = (
+                    datetime.strptime(args.end_utc, "%Y-%m-%dT%H:%M:%SZ")
+                    .replace(tzinfo=UTC)
+                    .timestamp()
+                )
+            except ValueError:
+                parser.error("use YYYY-MM-DDTHH:MM:SSZ")
+            if requested > end or requested < end - HOURS * 3600:
+                parser.error(
+                    "choose a completed window ending within 42 days and at least 10 minutes ago"
+                )
+            end = requested
+        review = Review(args.threshold or 10, args.direction or "either", args.show_ids)
+        start = end - args.hours * 3600
+        oldest = oldest_syslog()
+        if end <= oldest:
+            parser.error(f"window predates available syslog starting at {utc(oldest)}")
+        report = collect(start, end, review)
+        if start < oldest:
+            report["coverage_warning"] = (
+                f"Partial window. Available syslog starts at {utc(oldest)}."
+            )
+        print(json.dumps(report, indent=2))
+        return
     if args.record:
         record(ARCHIVE, end // 3600 * 3600)
         return

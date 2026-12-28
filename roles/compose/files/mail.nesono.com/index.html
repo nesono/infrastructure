@@ -203,15 +203,26 @@
     </tbody>
 </table>
 
-<h2>Helping Spamassassin to Learn Spam and Ham</h2>
-<p>Our mail server can learn from the messages that you tagged as Spam. It is using Spamassassin
-    for that and it has great benefits, like your Spam detection is independent of your mail client
-    and in it will addition reject Spam that has been detected with a specific confidence threshold.
-</p>
-<p>It starts a task on a schedule that will scan all messages in your <code>Junk</code> folder. If your Spam
-    folder has a different name, it will not recognize your Spam and thus not learn from it.</p>
-<p>To learn Ham (harmless mail), you need to create a folder called <code>Ham</code> on the top level
-    (next to the <code>Inbox</code>).</p>
+<h2>Teaching the server which messages are spam</h2>
+<p>Use the server's <code>Junk</code> folder in your IMAP mail client or in Roundcube.
+    These actions help Rspamd learn from corrections across all Nesono mailboxes.</p>
+<ul>
+    <li><strong>Report spam.</strong> Move or copy the message from another folder into <code>Junk</code>.</li>
+    <li><strong>Rescue legitimate mail (ham).</strong> Move or copy the message from <code>Junk</code>
+        to <code>Inbox</code>, <code>Archive</code> or a personal folder. This corrects a previous spam
+        label. You don't need a <code>Ham</code> folder for Rspamd.</li>
+</ul>
+<p>If you use a “Mark as junk” button, check that it moves the message to <code>Junk</code>.
+    Changing a flag alone does not teach Rspamd. Mail client rules that move or copy messages
+    also count, so check where your rules send mail.</p>
+<p>Moving mail from <code>Junk</code> to <code>Trash</code>, <code>Drafts</code> or <code>Sent</code>
+    does not teach Rspamd that it is legitimate. Neither does archiving mail directly from
+    <code>Inbox</code>. Automatic filing by server-side Sieve rules does not send this feedback.</p>
+
+<h3>SpamAssassin training</h3>
+<p>SpamAssassin still handles spam filtering and learns separately on a schedule. It scans
+    <code>Junk</code> for spam. To give SpamAssassin examples of legitimate mail, create a
+    top-level folder called <code>Ham</code> alongside <code>Inbox</code> and copy examples there.</p>
 
 <h2>Using Spamassassin Information in Your Mail Client</h2>
 <p>Spamassassin will add headers to the mail, that you can create rules with.

@@ -151,6 +151,7 @@ update command.
 
 | Tag | Scope |
 | --- | --- |
+| `mail_page` | Update the mail help page only after initial deployment |
 | `hot_compose` | Routine configuration and Compose deployment |
 | `provision` | Initial directories, secret copies, and selected configuration; does not include all deployment tasks |
 | `compose` | The entire Compose role, including provisioning tasks |
@@ -159,6 +160,29 @@ The `common` and `docker` roles configure the host and Docker installation.
 Full provisioning includes host-specific filesystem quotas, ownership changes,
 and possible service restarts. Review those tasks before using them to provision
 the freshly installed server or rebuild the existing installation.
+
+### Mail help page
+
+Edit [index.html](roles/compose/files/mail.nesono.com/index.html) here.
+Use the routine `hot_compose` deployment above for the initial switch to stock
+Nginx. Later edits need only `--tags mail_page`. Nginx reads the directory
+directly. Ansible copies files without removing obsolete ones.
+
+From the checkout, compare the live page and verify each TLS endpoint with
+OpenSSL 3 and a trusted CA store. Stop on any mismatch or handshake error.
+
+```sh
+curl -fsS https://mail.nesono.com/ | cmp - roles/compose/files/mail.nesono.com/index.html
+openssl s_client -brief -verify_return_error -verify_hostname smtp.nesono.com -connect smtp.nesono.com:587 -starttls smtp </dev/null
+openssl s_client -brief -verify_return_error -verify_hostname imap.nesono.com -connect imap.nesono.com:993 </dev/null
+openssl s_client -brief -verify_return_error -verify_hostname sieve.nesono.com -connect sieve.nesono.com:4190 -starttls sieve </dev/null
+```
+
+On the server, run `docker compose logs nginx_acme` in
+`/svc/volumes/docker-compose`. Keep the old image until the logs confirm
+successful renewal and the checks above pass with the renewed certificate.
+If the migration fails, restore the previous image and remove the new mount
+in Compose, then redeploy with `hot_compose`. Leave certificate storage intact.
 
 ### Secrets
 

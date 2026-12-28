@@ -462,6 +462,16 @@
     mode: "0755"
   tags: [hot_compose]
 
+- name: Copy mail server help page
+  ansible.builtin.copy:
+    src: mail.nesono.com/
+    dest: /svc/volumes/mail_nesono_com_data/
+    owner: 0
+    group: 0
+    directory_mode: "0755"
+    mode: "0644"
+  tags: [hot_compose, mail_page]
+
 - name: Copy Docker Compose yaml
   ansible.builtin.copy:
     src: docker-compose.yaml

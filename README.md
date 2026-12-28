@@ -457,6 +457,44 @@ Rejections before a queue ID exists are outside this comparison.
 - Raw records and identifiers remain in memory on green. Keep aggregate
   reports private. No messages, addresses or queue IDs belong in issue updates.
 
+#### Review disagreements privately
+
+Run this read-only preview from the repository root with administrator SSH
+access. It streams the script to green without installing it.
+
+```sh
+ssh green 'python3 -B - --disagreements --hours 12 --threshold 10' < roles/compose/files/rspamd/compare.py
+```
+
+The [collection playbook](#optional-hourly-collection) also updates the
+installed command. On an existing installation, expect only the script to
+change. Stop if the dry run shows unexpected cron or directory changes.
+To roll back, run the same playbook from the previous deployed revision.
+
+On green, choose an exclusive UTC end from the report you want to review.
+For example, to review one twelve-hour window, run the following in a
+private administrator terminal.
+
+```sh
+rspamd-comparison --disagreements --hours 12 --end-utc 2026-12-28T09:00:00Z --threshold 10
+```
+
+The default window covers 24 hours ending ten minutes ago. Choose 1–24
+hours and a cutoff of 5, 10 (default) or 15. Use `--direction rspamd_only`
+or `--direction sa_only` to restrict the results. Each matched disagreement
+appears once at the selected cutoff. Times are Postfix queue assignments in UTC.
+
+Check the time range and traffic counts against the original reports first.
+Live syslog and Docker logs may expire much sooner than the 42-day aggregate
+archive. Even 100% matching cannot detect missing traffic if both logs rotated.
+Missing evidence cannot be recovered from aggregate files.
+
+To search your mail client by Message-ID, repeat the command with
+`--show-ids`. This requires terminal output. Avoid recorded sessions and
+shared scrollback. Rejected mail may have no mailbox copy. Review messages
+privately as spam, ham or uncertain. Share only aggregate counts. Review
+never writes the archive, trains a filter or changes delivery.
+
 #### Optional hourly collection
 
 After reviewing the preview, install with the dedicated playbook. It leaves

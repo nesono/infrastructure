@@ -115,9 +115,11 @@ class ComparisonTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             (root / "2000010100.json").touch()
-            with patch.object(compare, "collect", side_effect=RuntimeError):
-                with self.assertRaises(RuntimeError):
-                    compare.record(root, END)
+            with (
+                patch.object(compare, "collect", side_effect=RuntimeError),
+                self.assertRaises(RuntimeError),
+            ):
+                compare.record(root, END)
             self.assertEqual(compare.reports(root), [])
 
     def test_archive_is_idempotent_and_expires_only_reports(self):
@@ -148,3 +150,75 @@ class ComparisonTest(unittest.TestCase):
             )
             self.assertEqual(len(compare.reports(root)), 2)
             self.assertTrue((root / "keep.json").exists())
+
+    def test_private_review_uses_one_cutoff_and_redacts_by_default(self):
+        for cutoff in compare.THRESHOLDS:
+            report = compare.compare(
+                mail(), [scan(15)], START, END, compare.Review(cutoff)
+            )
+            (row,) = report["disagreements"]
+            self.assertEqual(row["direction"], "rspamd_only")
+            self.assertEqual(row["time_utc"], compare.utc(START + 60))
+            for token in (MID, "ABC123", "secret", "private", "192.0.2.1"):
+                self.assertNotIn(token, json.dumps(report))
+        logs = mail()[:-1] + [sa("Y")]
+        report = compare.compare(
+            logs, [scan()], START, END, compare.Review(10, "sa_only", True)
+        )
+        self.assertEqual(report["disagreements"][0]["message_id"], f"<{MID}>")
+        for review in (compare.Review(10, "rspamd_only"), compare.Review(5)):
+            self.assertFalse(
+                compare.compare(logs, [scan()], START, END, review)["disagreements"]
+            )
+
+    def test_review_skips_ambiguous_missing_and_authenticated_events(self):
+        for logs in (
+            mail() + [sa()],
+            mail()[:-1],
+            [postfix("client=x, sasl_username=private")] + mail()[1:],
+        ):
+            report = compare.compare(
+                logs, [scan(16)], START, END, compare.Review(show_ids=True)
+            )
+            self.assertFalse(report["disagreements"])
+            self.assertIn("warning", report)
+
+    def test_review_cli_rejects_archive_and_redirected_ids(self):
+        for options in (
+            ["--record"],
+            ["--summary"],
+            ["--show-ids"],
+            ["--end-utc", "invalid"],
+        ):
+            with (
+                patch("sys.argv", ["compare", "--disagreements", *options]),
+                patch("sys.stdout.isatty", return_value=False),
+                patch("sys.stderr"),
+                patch.object(compare, "record") as record,
+                patch.object(compare, "collect") as collect,
+            ):
+                with self.assertRaises(SystemExit) as error:
+                    compare.main()
+                self.assertEqual(error.exception.code, 2)
+                record.assert_not_called()
+                collect.assert_not_called()
+
+    def test_review_window(self):
+        with (
+            patch(
+                "sys.argv",
+                [
+                    "compare",
+                    "--disagreements",
+                    "--hours",
+                    "1",
+                    "--end-utc",
+                    "2024-01-01T13:00:00Z",
+                ],
+            ),
+            patch("time.time", return_value=END + 600),
+            patch.object(compare, "collect", return_value={}) as collect,
+            patch("builtins.print"),
+        ):
+            compare.main()
+            collect.assert_called_once_with(START, END, compare.Review())

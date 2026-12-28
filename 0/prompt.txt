@@ -1,0 +1,5 @@
+Can't a local mail client also use RSpamD scores already?
+
+---
+
+Also, please remove the paragraph(s) from the README that I mentioned in my comment on GitHub

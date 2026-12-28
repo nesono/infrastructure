@@ -1,0 +1,1 @@
+Remove the mail_page tag. I don't think we need it

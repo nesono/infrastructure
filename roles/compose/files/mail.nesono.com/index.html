@@ -204,5 +204,23 @@ The following listing shows examples of the headers that Spamassassin creates.</
     X-Spam-Checker-Version: SpamAssassin 3.4.1 ...
 </pre>
 <p>Refer to your mail client's documentation on how to create filters using mail headers.</p>
+<h2>Using Rspamd Scores in Your Mail Client</h2>
+<p>Open an incoming message from an external sender and choose “Show all headers” or
+    “View source”. Look for a line like this:</p>
+<pre>
+    X-Spamd-Result: default: False [6.00 / nan]
+</pre>
+<p>The first number in brackets is the spam score. Higher scores indicate a greater
+    likelihood of spam. Here the score is <code>6.00</code>. The <code>nan</code> after
+    the slash means the server has no Rspamd rejection threshold configured.</p>
+<p>If your mail client supports regular expressions in message filters, try this rule
+    to flag messages scoring 6 or higher for review:</p>
+<ol>
+    <li>Create a filter for incoming mail and select the custom header <code>X-Spamd-Result</code>.</li>
+    <li>Choose “matches regular expression” and enter <code>\[([6-9]|[1-9][0-9]+)\.[0-9]+ /</code>.</li>
+    <li>Set the action to flag the message or apply a tag.</li>
+</ol>
+<p>Review flagged messages before moving them to <code>Junk</code>. An automatic move
+    would teach Rspamd that every match is spam, including any legitimate mail.</p>
 </body>
 </html>

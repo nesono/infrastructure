@@ -204,7 +204,7 @@ The [Hugo project](sites/www.nesono.com) was imported from
 Edit the source here. Commit the generated `public/` directory with each
 source change. Deployment needs neither Hugo nor a separate checkout.
 
-From the repository root, use Hugo Extended 0.160.0 and Go 1.25.4 or newer
+From the repository root, use Hugo 0.170.0 and Go 1.25.4 or newer
 with access to the PaperMod module on the first build. The build cleans
 obsolete output, so keep hand-written files outside `public/`.
 

@@ -1,0 +1,65 @@
+Please work on issue #158
+
+---
+
+This will require some further changes... it's using hugo to create the pages and the repo itself is living in https://github.com/nesono/hugo.www.nesono.com/
+
+---
+
+Let's discuss the publication options first. What options do you see?
+
+---
+
+Hm, what speaks against building it into a folder here and deploying the folder to the data folder? It's only html after all and I always have a copy of it locally, then, no?
+
+---
+
+Yeah, let's do that. Let's move the Hugo source into infrastructure
+
+---
+
+In the light of a monorepo...
+
+---
+
+How do I get hugo version 1.160.0? Or can I rather use the hugo that's installed locally for me?
+
+---
+
+Yes, please update the pin
+
+---
+
+Hm, what should we do with the binary files? I would like to avoid them in my repo.
+
+---
+
+I don't have any original data available for the graph. You need to read it from the graph. Please show the SVG and the PNG side by side so that I can compare
+
+---
+
+This is pretty nice! Please go ahead and replace the image
+
+---
+
+What about the other PNG and ico files?
+
+---
+
+Yes, please go ahead
+
+---
+
+Yes, please go ahead
+
+---
+
+Then please address the issues that the entire agents have identified and ask me if it's unclear what to do.
+
+---
+
+The SVG should have a description of what it shows, right? Not that we traced it from a PNG
+
+---
+
+On the missing iTunes Taglib logo: Omit the missing logo and note that the patch is unavaialable

@@ -1,0 +1,68 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<!-- Created with Inkscape (http://www.inkscape.org/) -->
+
+<svg
+   width="48"
+   height="48"
+   viewBox="0 0 12.7 12.7"
+   version="1.1"
+   id="svg5"
+   inkscape:version="1.2.1 (9c6d41e410, 2022-07-14)"
+   sodipodi:docname="favicon.svg"
+   inkscape:export-xdpi="64"
+   inkscape:export-ydpi="64"
+   xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape"
+   xmlns:sodipodi="http://sodipodi.sourceforge.net/DTD/sodipodi-0.dtd"
+   xmlns="http://www.w3.org/2000/svg"
+   xmlns:svg="http://www.w3.org/2000/svg">
+  <sodipodi:namedview
+     id="namedview7"
+     pagecolor="#ffffff"
+     bordercolor="#666666"
+     borderopacity="1.0"
+     inkscape:showpageshadow="2"
+     inkscape:pageopacity="0.0"
+     inkscape:pagecheckerboard="0"
+     inkscape:deskcolor="#d1d1d1"
+     inkscape:document-units="mm"
+     showgrid="false"
+     inkscape:zoom="38.875"
+     inkscape:cx="24"
+     inkscape:cy="25.003215"
+     inkscape:window-width="3806"
+     inkscape:window-height="2090"
+     inkscape:window-x="13"
+     inkscape:window-y="49"
+     inkscape:window-maximized="1"
+     inkscape:current-layer="layer1" />
+  <defs
+     id="defs2">
+    <rect
+       x="0.91359777"
+       y="0.66281"
+       width="45.785188"
+       height="46.678466"
+       id="rect113" />
+  </defs>
+  <g
+     inkscape:label="Layer 1"
+     inkscape:groupmode="layer"
+     id="layer1">
+    <g
+       aria-label="ji"
+       transform="matrix(0.32389549,0,0,0.32389549,2.6085113,-4.2127974)"
+       id="text111"
+       style="font-size:40px;line-height:1.25;white-space:pre;shape-inside:url(#rect113)">
+      <path
+         d="M 9.0340625,38.937117 V 18.266284 c -2.587332,0.03396 -7.1920334,0.05642 -9.21206747,0.05642 v 1.33441 l 2.77206747,0.08 c 2.04,0.16 2.64,0.92 2.64,3.32 v 13.8 c 0,4.4 0.28,8.04 -2.88,8.04 -0.92,0 -1.36,-0.24 -2.2,-1.2 -0.68,-0.8 -1.12,-1.04 -1.76,-1.04 -1,0 -1.84,0.72 -1.84,1.6 0,1.44 1.72,2.44 4.28,2.44 2.2,0 8.2,-0.8 8.2,-7.76 z"
+         style="font-family:'TeX Gyre Bonum';-inkscape-font-specification:'TeX Gyre Bonum'"
+         id="path275"
+         sodipodi:nodetypes="sccccssscsssss" />
+      <path
+         d="m 22.912727,44.221127 c 0,-1.08096 -0.146559,-9.13961 -0.171587,-11.170838 0.03769,-2.44875 -0.06536,-5.876367 -0.06536,-8.644323 0,-4.263881 0.730926,-4.66694 2.991435,-4.70345 l 0.02384,-1.453636 -2.949914,0.0014 h -1.36 c -2.569081,0 -10.526021,0.02344 -12.7116383,0.02344 v 1.344122 l 0.6345589,0.0066 c 2.4024594,0 4.6999184,0.121145 6.9833524,0.121145 1.537219,0 2.653727,1.493193 2.653727,2.691253 v 10.613403 c 0,1.338173 -0.0408,10.254202 -0.0408,11.170838 z"
+         style="font-family:'TeX Gyre Bonum';-inkscape-font-specification:'TeX Gyre Bonum'"
+         id="path277"
+         sodipodi:nodetypes="ccscccccccssccc" />
+    </g>
+  </g>
+</svg>

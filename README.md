@@ -166,6 +166,18 @@ Edit [index.html](roles/compose/files/mail.nesono.com/index.html) and deploy
 with `hot_compose` as described above. Nginx reads the directory directly.
 Ansible copies files without removing obsolete ones.
 
+### the.issing.link
+
+Edit the [site files](roles/compose/files/the.issing.link) here. They are a
+[snapshot of the upstream site](https://github.com/nesono/the.issing.link/tree/1fcb63327afd7352e6836d0c5a4c1c9161229ecd).
+The page uses the SVG favicon and system fonts. Deploy with [hot_compose](#routine-deployment-to-an-existing-server).
+Ansible overwrites matching files in `/svc/volumes/the_issing_link_data`
+without deleting other files. Nginx serves that directory read-only.
+
+Before the first rollout, back up the directory outside the web root on the
+server. To roll back, restore the saved files there and remove only files
+introduced by the rollout. Revert the site change before redeploying.
+
 ### Secrets
 
 Keep the required `secret_*.txt` files in the controller's `secrets/` directory.

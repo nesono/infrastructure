@@ -12,3 +12,15 @@ jobs:
       - uses: actions/checkout@v6
       - run: python3 -m unittest discover -s tests -p 'test_rspamd_*.py'
       - run: python3 tests/rspamd.py
+
+  static-site:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - name: Validate Compose and the.issing.link content
+        working-directory: roles/compose/files
+        run: |
+          docker compose config --quiet
+          for file in index.html style.css favicon.svg keybase.txt; do
+            test -s "the.issing.link/$file"
+          done

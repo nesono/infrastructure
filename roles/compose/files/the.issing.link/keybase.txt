@@ -1,0 +1,56 @@
+==================================================================
+https://keybase.io/jochen
+--------------------------------------------------------------------
+
+I hereby claim:
+
+  * I am an admin of https://the.issing.link
+  * I am jochen (https://keybase.io/jochen) on keybase.
+  * I have a public key ASDlD_Je7nODD5NuNdxKt5IgX1qcbvwKlT7Sv3z1RCWEhwo
+
+To do so, I am signing this object:
+
+{
+  "body": {
+    "key": {
+      "eldest_kid": "01016eb7a42059d9e91ec0f58f6b885d7d36a47675ebc11280aa7d680dbb3d4a22ff0a",
+      "host": "keybase.io",
+      "kid": "0120e50ff25eee73830f936e35dc4ab792205f5a9c6efc0a953ed2bf7cf5442584870a",
+      "uid": "1adf13aedc8cc5ec38265c85de7c4f00",
+      "username": "jochen"
+    },
+    "merkle_root": {
+      "ctime": 1547942915,
+      "hash": "353ac769f37835d8356271b2023a47e4902c3593ace66d3af616a962d8015592cbd556147ace5fa57cb18203fbdfe7d7ff6c7505ed92a34c2c78439afd983990",
+      "hash_meta": "373cb2bfce796452afb5b1c996d04aadc527e11b0af100a0b24e7c0c3e224077",
+      "seqno": 4496837
+    },
+    "service": {
+      "entropy": "0XILb8qocI/FtNJmqbT1kpr+",
+      "hostname": "the.issing.link",
+      "protocol": "https:"
+    },
+    "type": "web_service_binding",
+    "version": 2
+  },
+  "client": {
+    "name": "keybase.io go client",
+    "version": "2.13.1"
+  },
+  "ctime": 1547942948,
+  "expire_in": 504576000,
+  "prev": "65aea3682e27983794a0f9651a5b1363d9787c49d30e393a14709414638b6f91",
+  "seqno": 6,
+  "tag": "signature"
+}
+
+which yields the signature:
+
+hKRib2R5hqhkZXRhY2hlZMOpaGFzaF90eXBlCqNrZXnEIwEg5Q/yXu5zgw+TbjXcSreSIF9anG78CpU+0r989UQlhIcKp3BheWxvYWTESpcCBsQgZa6jaC4nmDeUoPllGlsTY9l4fEnTDjk6FHCUFGOLb5HEIDiVYsutaFaAeKj3sCDkeJBOtpdqbmxNHmPkBPvcLRI0AgHCo3NpZ8RACn0sBhA/SBMdsWCjGQ1TKGQWXQjPe/VGmuYu7B4/AbiLW98abdycABFyc30Q6NJzZoctlXIIDrXHOZZTLpGCAqhzaWdfdHlwZSCkaGFzaIKkdHlwZQildmFsdWXEIOwAGJ8PqWz9/F9JDOwCK7D/2Do5aomshI5GX2HAMvOUo3RhZ80CAqd2ZXJzaW9uAQ==
+
+And finally, I am proving ownership of this host by posting or
+appending to this document.
+
+View my publicly-auditable identity here: https://keybase.io/jochen
+
+==================================================================

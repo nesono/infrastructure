@@ -178,6 +178,25 @@ Before the first rollout, back up the directory outside the web root on the
 server. To roll back, restore the saved files there and remove only files
 introduced by the rollout. Revert the site change before redeploying.
 
+### katja.issing.link
+
+Edit the [notice and SVG icon](roles/compose/files/katja.issing.link).
+The existing Nginx service reads `/svc/volumes/katja_issing_link_data` directly.
+Routine `hot_compose` runs include the site. On a provisioned host, preview
+and deploy just this directory from the repository root with production SSH access.
+
+```sh
+ansible-playbook -i production/hosts green_nesono.yml --tags katja_issing_link --check
+ansible-playbook -i production/hosts green_nesono.yml --tags katja_issing_link
+curl -fsS https://katja.issing.link/ | cmp - roles/compose/files/katja.issing.link/index.html
+curl -fsS https://katja.issing.link/favicon.svg | cmp - roles/compose/files/katja.issing.link/favicon.svg
+```
+
+Stop on unexpected changes. Before the first rollout, save a copy of the
+directory outside the web root. For rollback restore overwritten files from
+that copy and remove only newly introduced files. Later rollbacks can redeploy
+the previous site files with the same tag. Ansible leaves older assets in place.
+
 ### Secrets
 
 Keep the required `secret_*.txt` files in the controller's `secrets/` directory.

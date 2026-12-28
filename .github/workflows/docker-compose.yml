@@ -17,10 +17,13 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v6
-      - name: Validate Compose and the.issing.link content
+      - name: Validate Compose and static site content
         working-directory: roles/compose/files
         run: |
           docker compose config --quiet
           for file in index.html style.css favicon.svg keybase.txt; do
             test -s "the.issing.link/$file"
           done
+          test -s katja.issing.link/index.html
+          grep -Fq 'href="/favicon.svg"' katja.issing.link/index.html
+          test -s katja.issing.link/favicon.svg

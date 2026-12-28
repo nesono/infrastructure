@@ -481,6 +481,16 @@
     mode: "0644"
   tags: [hot_compose]
 
+- name: Copy katja.issing.link website
+  ansible.builtin.copy:
+    src: katja.issing.link/
+    dest: /svc/volumes/katja_issing_link_data/
+    owner: 0
+    group: 0
+    directory_mode: "0755"
+    mode: "0644"
+  tags: [hot_compose, katja_issing_link]
+
 - name: Copy Docker Compose yaml
   ansible.builtin.copy:
     src: docker-compose.yaml

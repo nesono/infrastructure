@@ -1,0 +1,9 @@
+mail.nesono.com, and let me deploy it in the same way as with mail.nesono.com.
+
+---
+
+Please use the latest version of the page content in https://github.com/nesono/the.issing.link, put it into this repo similar to how we handle mail.nesono.com, and let me deploy it in the same way as with mail.nesono.com.
+
+---
+
+Hm, no png/binary files, please. Can we only use the svg?

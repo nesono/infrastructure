@@ -1,0 +1,1 @@
+Please also update the contents of the index.html in a second commit with the latest changes of the infrastructure repo on learning spam and ham. I want to keep the migration and updates to the documentation in two different commits for review

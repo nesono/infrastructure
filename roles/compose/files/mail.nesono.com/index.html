@@ -1,226 +1,285 @@
-<html  lang="en-US">
-<head>
-    <title>Nesono Mail Server Help</title>
-    <meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
-    <style>
-        body {
-            width: 40em;
-            margin: 0 auto;
-            font-family: Helvetica, Arial, sans-serif;
-        }
-        pre, code {
-            font-family: "JetBrains Mono", monospace;
-        }
-        th, td {
-            border-bottom: 1px solid #ddd;
-            padding: 5px;
-        }
-        table {
-            border-collapse: collapse;
-        }
-        thead {
-            border-collapse: collapse;
-            border: none;
-            border-bottom: 2px solid black;
-        }
-        .center {
-            margin-left: auto;
-            margin-right: auto;
-        }
-    </style>
-</head>
-<body>
-<h1>Nesono Mail Server Help</h1>
-<p>This is the official help for the Nesono Mail Server. We provide basic documentation around mail client
-    configuration. The server provides IMAPS, SMTPS, and Sieve (server-based mail filtering) access.</p>
-<p>Some useful links for nesono.com users:</p>
-<table>
-    <thead>
-    <tr>
-        <th>Link</th>
-        <th>Description</th>
-    </tr>
-    </thead>
-    <tbody>
-    <tr>
-        <td><a href="https://roundcube.nesono.com" target="_blank">Roundcube</a></td>
-        <td>Nesono webmail service - use this to edit the server side mail filter</td>
-    </tr>
-    <tr>
-        <td><a href="https://postfixadmin.nesono.com/users/login.php" target="_blank">Postfixadmin (User)</a></td>
-        <td>User login for mail users - to change password, etc.</td>
-    </tr>
-    <tr>
-        <td><a href="https://postfixadmin.nesono.com/login.php" target="_blank">Postfixadmin (Admin)</a></td>
-        <td>Administrator login for mail domains - to add accounts, aliases, etc.</td>
-    </tr>
-    </tbody>
-</table>
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Nesono Mail Help</title>
+    <link rel="stylesheet" href="style.css" />
+    <script defer src="links.js"></script>
+  </head>
+  <body>
+    <template id="copy-link"
+      ><a class="copy" title="Copy link">
+        <svg aria-hidden="true" viewBox="0 0 24 24">
+          <path
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"
+          /></svg></a
+    ></template>
+    <header>
+      <a class="brand" href="#top"
+        ><svg aria-hidden="true" viewBox="0 0 36 28">
+          <rect width="36" height="28" rx="6" fill="#006859" />
+          <path
+            d="M3 5L18 17 33 5"
+            stroke="white"
+            fill="none"
+            stroke-width="2"
+          /></svg
+        >Nesono</a
+      >
+      <a class="webmail" href="https://roundcube.nesono.com">Open webmail ↗</a>
+    </header>
+    <div class="hero">
+      <svg class="art" viewBox="0 0 270 160" aria-hidden="true">
+        <circle cx="181" cy="80" r="77" fill="#d9eee6" />
+        <g
+          fill="none"
+          stroke="#006859"
+          stroke-width="2.5"
+          stroke-linejoin="round"
+        >
+          <path
+            d="M3 71q23 -13 46 0t46 0M3 84q23 -13 46 0t46 0M3 97q23 -13 46 0t46 0"
+          />
+          <g transform="rotate(-10 163 82)">
+            <rect
+              x="83"
+              y="35"
+              width="157"
+              height="100"
+              rx="8"
+              fill="#006859"
+            />
+            <rect
+              x="78"
+              y="28"
+              width="157"
+              height="100"
+              rx="8"
+              fill="#fffdf5"
+            />
+            <path
+              d="M81 125l60-51h31l60 51M80 31l70 57q7 6 14 0l69-57"
+              fill="#ecf8f2"
+            />
+          </g>
+        </g>
+        <circle cx="218" cy="40" r="25" fill="#f3af52" />
+        <path
+          d="M206 40l8 8 16-17"
+          stroke="#142f38"
+          stroke-width="4"
+          fill="none"
+        />
+      </svg>
+      <small>Mail guide</small>
+      <h1 id="top">Nesono Mail Help</h1>
+      <p>
+        Connect your mail app, manage your account and teach the spam filter
+        which messages belong in your inbox.
+      </p>
+    </div>
+    <div class="layout">
+      <nav aria-label="On this page">
+        <small>On this page</small>
+        <a href="#account">Your account</a>
+        <a href="#setup">Mail app setup</a>
+        <a href="#imap">Incoming mail · IMAP</a>
+        <a href="#smtp">Outgoing mail · SMTP</a>
+        <a href="#sieve">Server filters · ManageSieve</a>
+        <a href="#folders">Roundcube folders</a>
+        <small>Spam filtering</small>
+        <a href="#spam">Spam and false positives</a>
+        <a href="#training">SpamAssassin training</a>
+        <a href="#spamassassin">SpamAssassin headers</a>
+        <a href="#rspamd">Rspamd scores</a>
+      </nav>
+      <main>
+        <h2 id="account">Your account</h2>
+        <ul>
+          <li>
+            <a href="https://roundcube.nesono.com">Open Roundcube</a> to read
+            mail or edit server-side filters.
+          </li>
+          <li>
+            <a href="https://postfixadmin.nesono.com/users/login.php"
+              >Change your password</a
+            >
+            in PostfixAdmin.
+          </li>
+          <li>
+            <a href="https://postfixadmin.nesono.com/login.php"
+              >Manage accounts and aliases</a
+            >
+            as a domain administrator.
+          </li>
+        </ul>
+        <h2 id="setup">Mail app setup</h2>
+        <p>
+          Use your full email address (for example,
+          <code>firstname.lastname@example.com</code>) and your mailbox password
+          for each service. Aliases cannot be used to sign in. Ask your
+          administrator if you're unsure which address to use.
+        </p>
+        <h3 id="imap">Incoming mail · IMAP</h3>
+        <dl>
+          <div>
+            <dt>Server</dt>
+            <dd>imap.nesono.com</dd>
+          </div>
+          <div>
+            <dt>Port</dt>
+            <dd>993</dd>
+          </div>
+          <div>
+            <dt>Security</dt>
+            <dd>SSL/TLS</dd>
+          </div>
+        </dl>
+        <h3 id="smtp">Outgoing mail · SMTP</h3>
+        <dl>
+          <div>
+            <dt>Server</dt>
+            <dd>smtp.nesono.com</dd>
+          </div>
+          <div>
+            <dt>Port</dt>
+            <dd>587</dd>
+          </div>
+          <div>
+            <dt>Security</dt>
+            <dd>STARTTLS</dd>
+          </div>
+        </dl>
+        <h3 id="sieve">Server filters · ManageSieve</h3>
+        <p>
+          Filters you create in Roundcube under
+          <strong>Settings → Filters</strong>
+          run on the server as mail arrives. The same rules apply whichever mail
+          app you use, even when all your devices are offline.
+          <a
+            href="https://github.com/roundcube/roundcubemail/blob/master/plugins/managesieve/helpdocs/en_US/settings-filters.rst"
+            >Read Roundcube’s guide to creating filters</a
+          >.
+        </p>
+        <dl>
+          <div>
+            <dt>Server</dt>
+            <dd>sieve.nesono.com</dd>
+          </div>
+          <div>
+            <dt>Port</dt>
+            <dd>4190</dd>
+          </div>
+          <div>
+            <dt>Security</dt>
+            <dd>STARTTLS</dd>
+          </div>
+        </dl>
+        <h2 id="folders">Roundcube folders</h2>
+        <p>
+          If Roundcube shows different folders from your other mail apps, check
+          your subscriptions under <strong>Settings → Folders</strong>. To
+          choose which folders Roundcube uses for sent mail, junk and drafts,
+          open <strong>Settings → Preferences → Special Folders</strong>.
+        </p>
+        <h2 id="spam">Spam and false positives</h2>
+        <p>
+          Use the server's <code>Junk</code> folder in your IMAP mail client or
+          in Roundcube. These actions help Rspamd learn from corrections across
+          all Nesono mailboxes.
+        </p>
+        <ul>
+          <li>
+            <strong>Report spam.</strong> Move or copy the message from another
+            folder into <code>Junk</code>.
+          </li>
+          <li>
+            <strong>Rescue legitimate mail (ham).</strong> Move or copy the
+            message from <code>Junk</code> to <code>Inbox</code>,
+            <code>Archive</code> or a personal folder. This corrects a previous
+            spam label. You don't need a <code>Ham</code> folder for Rspamd.
+          </li>
+        </ul>
+        <p>
+          If you use a “Mark as junk” button, check that it moves the message to
+          <code>Junk</code>. Changing a flag alone does not teach Rspamd. Mail
+          client rules that move or copy messages also count, so check where
+          your rules send mail.
+        </p>
+        <p>
+          Moving mail from <code>Junk</code> to <code>Trash</code>,
+          <code>Drafts</code> or <code>Sent</code>
+          does not teach Rspamd that it is legitimate. Neither does archiving
+          mail directly from
+          <code>Inbox</code>. Automatic filing by server-side Sieve rules does
+          not send this feedback.
+        </p>
 
-<h2>Common Configuration Options</h2>
-<p>The following table contains the options that are common to all subsequent settings.
-    Please make sure to use the full email as your username, for instance,
-    <code>firstname.lastname@example.com</code>.</p>
+        <h3 id="training">SpamAssassin training</h3>
+        <p>
+          SpamAssassin still handles spam filtering and learns separately on a
+          schedule. It scans <code>Junk</code> for spam. To give SpamAssassin
+          examples of legitimate mail, create a top-level folder called
+          <code>Ham</code> alongside <code>Inbox</code> and copy examples there.
+        </p>
 
-<p>Note that you might have mail address aliases, which are not usable for logging in.
-    If you are uncertain in regard to what your account email is, please reach out
-    to your administrator.</p>
-
-<table class="center">
-    <thead>
-    <tr>
-        <th>Setting</th>
-        <th>Value</th>
-    </tr>
-    </thead>
-    <tbody>
-    <tr>
-        <td>STARTTLS</td>
-        <td><pre>true</pre></td>
-    </tr>
-    <tr>
-        <td>Username</td>
-        <td><pre>"full-email-address"</pre></td>
-    </tr>
-    <tr>
-        <td>Password</td>
-        <td><pre>"password"</pre></td>
-    </tr>
-    </tbody>
-</table>
-
-<h2>IMAPS Mail Client Configuration</h2>
-<table class="center">
-    <thead>
-        <tr>
-            <th>Setting</th>
-            <th>Value</th>
-        </tr>
-    </thead>
-    <tbody>
-        <tr>
-            <td>IMAP server</td>
-            <td><pre>imap.nesono.com</pre></td>
-        </tr>
-        <tr>
-            <td>Port</td>
-            <td><pre>993</pre></td>
-        </tr>
-    </tbody>
-</table>
-<h2>SMTPS Mail Client Configuration</h2>
-<table class="center">
-    <thead>
-        <tr>
-            <th>Setting</th>
-            <th>Value</th>
-        </tr>
-    </thead>
-    <tbody>
-        <tr>
-            <td>SMTP server</td>
-            <td>
-                <pre>smtp.nesono.com</pre>
-            </td>
-        </tr>
-        <tr>
-            <td>Port</td>
-            <td>
-                <pre>25</pre>
-            </td>
-        </tr>
-    </tbody>
-</table>
-<h2>Sieve Mail Client Configuration</h2>
-<table class="center">
-    <thead>
-        <tr>
-            <th>Setting</th>
-            <th>Value</th>
-        </tr>
-    </thead>
-    <tbody>
-        <tr>
-            <td>Sieve server</td>
-            <td>
-                <pre>sieve.nesono.com</pre>
-            </td>
-        </tr>
-        <tr>
-            <td>Port</td>
-            <td>
-                <pre>4910</pre>
-            </td>
-        </tr>
-    </tbody>
-</table>
-<h2>Known Limitations</h2>
-<p>This is the list of known limitations including potential mitigations</p>
-<table class="center">
-    <thead>
-    <tr>
-        <th>Service</th>
-        <th>Limitation</th>
-        <th>Mitigation</th>
-    </tr>
-    </thead>
-    <tbody>
-    <tr>
-        <td>Roundcube</td>
-        <td>Subscribed folders are not necessarily aligned with other mail clients</td>
-        <td>You can change the folder in Roundcube settings: <pre>Settings -> Preferences -> Special Folders</pre>
-            as well as in <pre>Settings -> Folders</pre></td>
-    </tr>
-    </tbody>
-</table>
-
-<h2>Teaching the server which messages are spam</h2>
-<p>Use the server's <code>Junk</code> folder in your IMAP mail client or in Roundcube.
-    These actions help Rspamd learn from corrections across all Nesono mailboxes.</p>
-<ul>
-    <li><strong>Report spam.</strong> Move or copy the message from another folder into <code>Junk</code>.</li>
-    <li><strong>Rescue legitimate mail (ham).</strong> Move or copy the message from <code>Junk</code>
-        to <code>Inbox</code>, <code>Archive</code> or a personal folder. This corrects a previous spam
-        label. You don't need a <code>Ham</code> folder for Rspamd.</li>
-</ul>
-<p>If you use a “Mark as junk” button, check that it moves the message to <code>Junk</code>.
-    Changing a flag alone does not teach Rspamd. Mail client rules that move or copy messages
-    also count, so check where your rules send mail.</p>
-<p>Moving mail from <code>Junk</code> to <code>Trash</code>, <code>Drafts</code> or <code>Sent</code>
-    does not teach Rspamd that it is legitimate. Neither does archiving mail directly from
-    <code>Inbox</code>. Automatic filing by server-side Sieve rules does not send this feedback.</p>
-
-<h3>SpamAssassin training</h3>
-<p>SpamAssassin still handles spam filtering and learns separately on a schedule. It scans
-    <code>Junk</code> for spam. To give SpamAssassin examples of legitimate mail, create a
-    top-level folder called <code>Ham</code> alongside <code>Inbox</code> and copy examples there.</p>
-
-<h2>Using Spamassassin Information in Your Mail Client</h2>
-<p>Spamassassin will add headers to the mail, that you can create rules with.
-The following listing shows examples of the headers that Spamassassin creates.</p>
-<pre>
+        <h2 id="spamassassin">SpamAssassin headers</h2>
+        <p>
+          Use these headers to create rules in your mail app. For example, each
+          star in <code>X-Spam-Level</code> represents one full point of the
+          spam score.
+        </p>
+        <pre>
     X-Spam-Level: ***
     X-Spam-Status: No, score=3.0 required=5.0 ...
     X-Spam-Checker-Version: SpamAssassin 3.4.1 ...
 </pre>
-<p>Refer to your mail client's documentation on how to create filters using mail headers.</p>
-<h2>Using Rspamd Scores in Your Mail Client</h2>
-<p>Open an incoming message from an external sender and choose “Show all headers” or
-    “View source”. Look for a line like this:</p>
-<pre>
+        <p>
+          Refer to your mail client's documentation on how to create filters
+          using mail headers.
+        </p>
+        <h2 id="rspamd">Rspamd scores</h2>
+        <p>
+          Open an incoming message from an external sender and choose “Show all
+          headers” or “View source”. Look for a line like this:
+        </p>
+        <pre>
     X-Spamd-Result: default: False [6.00 / nan]
 </pre>
-<p>The first number in brackets is the spam score. Higher scores indicate a greater
-    likelihood of spam. Here the score is <code>6.00</code>. The <code>nan</code> after
-    the slash means the server has no Rspamd rejection threshold configured.</p>
-<p>If your mail client supports regular expressions in message filters, try this rule
-    to flag messages scoring 6 or higher for review:</p>
-<ol>
-    <li>Create a filter for incoming mail and select the custom header <code>X-Spamd-Result</code>.</li>
-    <li>Choose “matches regular expression” and enter <code>\[([6-9]|[1-9][0-9]+)\.[0-9]+ /</code>.</li>
-    <li>Set the action to flag the message or apply a tag.</li>
-</ol>
-<p>Review flagged messages before moving them to <code>Junk</code>. An automatic move
-    would teach Rspamd that every match is spam, including any legitimate mail.</p>
-</body>
+        <p>
+          The first number in brackets is the spam score. Higher scores indicate
+          a greater likelihood of spam. Here the score is <code>6.00</code>. The
+          <code>nan</code> after the slash means the server has no Rspamd
+          rejection threshold configured.
+        </p>
+        <p>
+          If your mail client supports regular expressions in message filters,
+          try this rule to flag messages scoring 6 or higher for review:
+        </p>
+        <ol>
+          <li>
+            Create a filter for incoming mail and select the custom header
+            <code>X-Spamd-Result</code>.
+          </li>
+          <li>
+            Choose “matches regular expression” and enter
+            <code>\[([6-9]|[1-9][0-9]+)\.[0-9]+ /</code>.
+          </li>
+          <li>Set the action to flag the message or apply a tag.</li>
+        </ol>
+        <p>
+          Review flagged messages before moving them to <code>Junk</code>. An
+          automatic move would teach Rspamd that every match is spam, including
+          any legitimate mail.
+        </p>
+      </main>
+    </div>
+    <footer><span>Nesono Mail</span><a href="#top">Back to top ↑</a></footer>
+    <div role="status"></div>
+  </body>
 </html>

@@ -6,7 +6,7 @@ changed:     2015-08-05
 draft:       false
 promote:     true
 sticky:      false
-aliases:     [ node/465 ]
+aliases:     [ /node/465, node/465 ]
 blog categories: [ "windows" ]
 flattr username: [ "nesono" ]
 

@@ -6,7 +6,7 @@ changed:     2012-09-26
 draft:       false
 promote:     true
 sticky:      false
-aliases:     [ node/359 ]
+aliases:     [ /node/359, node/359 ]
 blog categories: [ "os x" ]
 
 ---

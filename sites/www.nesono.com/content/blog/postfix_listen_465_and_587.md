@@ -5,7 +5,7 @@ date:        2013-03-26
 draft:       false
 promote:     true
 sticky:      false
-aliases:     [ node/430 ]
+aliases:     [ /node/430, node/430 ]
 blog categories: [ "admin", "unix" ]
 flattr username: [ "nesono" ]
 

@@ -5,7 +5,7 @@ date:        2014-02-27
 draft:       false
 promote:     true
 sticky:      false
-aliases:     [ node/444 ]
+aliases:     [ /node/444, node/444 ]
 blog categories: [ "latex" ]
 flattr username: [ "nesono" ]
 

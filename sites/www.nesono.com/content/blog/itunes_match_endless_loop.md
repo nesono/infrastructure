@@ -5,7 +5,7 @@ date:        2013-03-09
 draft:       false
 promote:     true
 sticky:      false
-aliases:     [ node/428 ]
+aliases:     [ /node/428, node/428 ]
 blog categories: [ "os x" ]
 flattr username: [ "nesono" ]
 

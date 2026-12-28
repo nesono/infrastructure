@@ -6,7 +6,7 @@ changed:     2012-09-25
 draft:       false
 promote:     true
 sticky:      false
-aliases:     [ node/377 ]
+aliases:     [ /node/377, node/377 ]
 blog categories: [ "operating systems", "linux", "ubuntu" ]
 flattr username: [ "nesono" ]
 

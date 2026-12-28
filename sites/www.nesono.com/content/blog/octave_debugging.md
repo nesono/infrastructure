@@ -5,7 +5,7 @@ date:        2012-09-25
 draft:       false
 promote:     true
 sticky:      false
-aliases:     [ node/406 ]
+aliases:     [ /node/406, node/406 ]
 blog categories: [ "programming", "octave" ]
 flattr username: [ "nesono" ]
 

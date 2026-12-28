@@ -6,7 +6,7 @@ changed:     2012-04-30
 draft:       false
 promote:     true
 sticky:      false
-aliases:     [ node/319 ]
+aliases:     [ /node/319, node/319 ]
 blog categories: [ "zsh", "bash", "operating systems", "linux", "os x", "ubuntu", "unix" ]
 
 ---

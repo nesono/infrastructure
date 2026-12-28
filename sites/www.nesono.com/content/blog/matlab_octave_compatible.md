@@ -6,7 +6,7 @@ changed:     2012-10-15
 draft:       false
 promote:     true
 sticky:      false
-aliases:     [ node/200 ]
+aliases:     [ /node/200, node/200 ]
 blog categories: [ "programming", "matlab", "octave" ]
 flattr username: [ "nesono" ]
 

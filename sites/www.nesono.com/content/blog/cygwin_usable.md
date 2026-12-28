@@ -6,7 +6,7 @@ changed:     2013-08-20
 draft:       false
 promote:     true
 sticky:      false
-aliases:     [ node/432 ]
+aliases:     [ /node/432, node/432 ]
 blog categories: [ "programming", "operating systems" ]
 flattr username: [ "nesono" ]
 

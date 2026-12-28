@@ -5,7 +5,7 @@ date:        2015-05-11
 draft:       false
 promote:     true
 sticky:      false
-aliases:     [ node/463 ]
+aliases:     [ /node/463, node/463 ]
 flattr username: [ "nesono" ]
 blog categories: [ "scm" ]
 

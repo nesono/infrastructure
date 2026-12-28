@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1598" height="1134" viewBox="0 0 1598 1134" role="img" aria-labelledby="title description">
-<title id="title">Chart</title>
-<desc id="description">Approximation digitized from the original 300-day chart. About 265 issues created and 489 resolved by April 2026. Overlapping values are estimated.</desc>
+<title id="title">Jira issues created and resolved over 300 days</title>
+<desc id="description">Created and resolved issue counts rise together until late August 2025. The green line for resolved issues then jumps three times while the red line for created issues rises steadily. By April 2026, about 489 issues have been resolved and 265 created.</desc>
 <rect width="1598" height="1134" fill="white"/>
 <g font-family="Arial, sans-serif" fill="#172b4d">
 <text x="12" y="36" font-weight="bold" font-size="32" fill="#de4735">Chart</text>

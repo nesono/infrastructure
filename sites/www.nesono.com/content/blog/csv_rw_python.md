@@ -6,7 +6,7 @@ changed:     2015-02-08
 draft:       false
 promote:     true
 sticky:      false
-aliases:     [ node/414 ]
+aliases:     [ /node/414, node/414 ]
 blog categories: [ "programming", "python" ]
 flattr username: [ "nesono" ]
 

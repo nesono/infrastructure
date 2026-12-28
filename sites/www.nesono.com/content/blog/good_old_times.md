@@ -6,7 +6,7 @@ changed:     2012-10-06
 draft:       false
 promote:     true
 sticky:      false
-aliases:     [ node/235 ]
+aliases:     [ /node/235, node/235 ]
 flattr username: [ "nesono" ]
 blog categories: [ "web" ]
 

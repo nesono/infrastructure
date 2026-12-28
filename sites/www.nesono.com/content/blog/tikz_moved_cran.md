@@ -6,7 +6,7 @@ changed:     2012-09-27
 draft:       false
 promote:     true
 sticky:      false
-aliases:     [ node/403 ]
+aliases:     [ /node/403, node/403 ]
 blog categories: [ "programming", "r" ]
 flattr username: [ "nesono" ]
 

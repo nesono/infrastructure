@@ -6,7 +6,7 @@ changed:     2012-09-26
 draft:       false
 promote:     true
 sticky:      false
-aliases:     [ node/364 ]
+aliases:     [ /node/364, node/364 ]
 blog categories: [ "programming" ]
 flattr username: [ "nesono" ]
 

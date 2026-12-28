@@ -5,7 +5,7 @@ date:        2014-07-03
 draft:       false
 promote:     true
 sticky:      false
-aliases:     [ node/447 ]
+aliases:     [ /node/447, node/447 ]
 blog categories: [ "os x", "shells", "scm" ]
 flattr username: [ "nesono" ]
 

@@ -6,7 +6,7 @@ changed:     2012-09-25
 draft:       false
 promote:     true
 sticky:      false
-aliases:     [ node/383 ]
+aliases:     [ /node/383, node/383 ]
 blog categories: [ "latex" ]
 flattr username: [ "nesono" ]
 

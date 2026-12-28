@@ -6,7 +6,7 @@ changed:     2012-09-30
 draft:       false
 promote:     true
 sticky:      false
-aliases:     [ node/259 ]
+aliases:     [ /node/259, node/259 ]
 blog categories: [ "creative", "music" ]
 flattr username: [ "nesono" ]
 

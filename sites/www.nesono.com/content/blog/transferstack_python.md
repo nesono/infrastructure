@@ -5,7 +5,7 @@ date:        2013-08-19
 draft:       false
 promote:     true
 sticky:      false
-aliases:     [ node/402 ]
+aliases:     [ /node/402, node/402 ]
 blog categories: [ "admin", "programming", "zsh", "bash", "operating systems", "linux", "unix" ]
 flattr username: [ "nesono" ]
 

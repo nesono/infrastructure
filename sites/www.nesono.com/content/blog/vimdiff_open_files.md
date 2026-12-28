@@ -5,7 +5,7 @@ date:        2014-09-03
 draft:       false
 promote:     true
 sticky:      false
-aliases:     [ node/449 ]
+aliases:     [ /node/449, node/449 ]
 blog categories: [ "programming", "shells" ]
 flattr username: [ "nesono" ]
 

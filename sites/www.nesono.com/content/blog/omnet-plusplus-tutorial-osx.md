@@ -6,7 +6,7 @@ changed:     2012-10-07
 draft:       false
 promote:     true
 sticky:      false
-aliases:     [ node/204 ]
+aliases:     [ /node/204, node/204 ]
 blog categories: [ "programming", "omnet++" ]
 flattr username: [ "nesono" ]
 

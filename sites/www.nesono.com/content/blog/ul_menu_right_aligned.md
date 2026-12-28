@@ -6,7 +6,7 @@ changed:     2012-07-10
 draft:       false
 promote:     true
 sticky:      false
-aliases:     [ node/190 ]
+aliases:     [ /node/190, node/190 ]
 flattr username: [ "nesono" ]
 blog categories: [ "programming", "html", "css" ]
 

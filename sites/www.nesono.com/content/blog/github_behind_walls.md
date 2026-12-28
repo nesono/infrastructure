@@ -6,7 +6,7 @@ changed:     2012-09-24
 draft:       false
 promote:     true
 sticky:      false
-aliases:     [ node/401 ]
+aliases:     [ /node/401, node/401 ]
 flattr username: [ "nesono" ]
 blog categories: [ "admin", "scm" ]
 

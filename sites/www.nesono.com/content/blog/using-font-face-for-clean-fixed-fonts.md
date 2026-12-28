@@ -6,7 +6,7 @@ changed:     2014-08-21
 draft:       false
 promote:     true
 sticky:      false
-aliases:     [ node/384 ]
+aliases:     [ /node/384, node/384 ]
 blog categories: [ "web", "css", "drupal", "html", "programming" ]
 flattr username: [ "nesono" ]
 

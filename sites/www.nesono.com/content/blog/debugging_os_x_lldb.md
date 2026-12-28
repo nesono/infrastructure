@@ -5,7 +5,7 @@ date:        2015-02-02
 draft:       false
 promote:     true
 sticky:      false
-aliases:     [ node/454 ]
+aliases:     [ /node/454, node/454 ]
 blog categories: [ "os x", "programming", "c/c++", "xcode" ]
 flattr username: [ "nesono" ]
 

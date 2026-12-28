@@ -5,7 +5,7 @@ date:        2014-07-07
 draft:       false
 promote:     true
 sticky:      false
-aliases:     [ node/448 ]
+aliases:     [ /node/448, node/448 ]
 blog categories: [ "freebsd", "linux", "os x", "unix" ]
 flattr username: [ "nesono" ]
 

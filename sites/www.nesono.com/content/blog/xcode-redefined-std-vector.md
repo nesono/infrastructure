@@ -6,7 +6,7 @@ changed:     2012-10-02
 draft:       false
 promote:     true
 sticky:      false
-aliases:     [ node/258 ]
+aliases:     [ /node/258, node/258 ]
 blog categories: [ "programming", "xcode", "c/c++" ]
 flattr username: [ "nesono" ]
 

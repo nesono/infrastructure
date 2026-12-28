@@ -6,7 +6,7 @@ changed:     2015-02-15
 draft:       false
 promote:     true
 sticky:      false
-aliases:     [ node/408 ]
+aliases:     [ /node/408, node/408 ]
 blog categories: [ "linux", "os x", "ubuntu", "unix", "admin" ]
 flattr username: [ "nesono" ]
 

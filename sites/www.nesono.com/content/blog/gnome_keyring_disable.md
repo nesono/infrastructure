@@ -6,7 +6,7 @@ changed:     2012-09-25
 draft:       false
 promote:     true
 sticky:      false
-aliases:     [ node/388 ]
+aliases:     [ /node/388, node/388 ]
 blog categories: [ "linux", "ubuntu", "scm" ]
 flattr username: [ "nesono" ]
 

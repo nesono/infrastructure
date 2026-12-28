@@ -6,7 +6,7 @@ changed:     2012-09-27
 draft:       false
 promote:     true
 sticky:      false
-aliases:     [ node/320 ]
+aliases:     [ /node/320, node/320 ]
 blog categories: [ "programming", "c/c++" ]
 flattr username: [ "nesono" ]
 

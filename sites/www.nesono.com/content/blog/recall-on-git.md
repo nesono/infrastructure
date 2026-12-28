@@ -6,7 +6,7 @@ changed:     2012-10-06
 draft:       false
 promote:     true
 sticky:      false
-aliases:     [ node/207 ]
+aliases:     [ /node/207, node/207 ]
 blog categories: [ "programming", "scm" ]
 flattr username: [ "nesono" ]
 

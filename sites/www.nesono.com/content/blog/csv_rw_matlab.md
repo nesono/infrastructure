@@ -5,7 +5,7 @@ date:        2012-11-09
 draft:       false
 promote:     true
 sticky:      false
-aliases:     [ node/415 ]
+aliases:     [ /node/415, node/415 ]
 blog categories: [ "programming", "matlab" ]
 flattr username: [ "nesono" ]
 

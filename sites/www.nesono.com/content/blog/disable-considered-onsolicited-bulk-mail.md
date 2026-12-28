@@ -6,7 +6,7 @@ changed:     2011-11-26
 draft:       false
 promote:     true
 sticky:      false
-aliases:     [ node/303 ]
+aliases:     [ /node/303, node/303 ]
 
 ---
 

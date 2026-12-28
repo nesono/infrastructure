@@ -5,7 +5,7 @@ date:        2015-04-20
 draft:       false
 promote:     true
 sticky:      false
-aliases:     [ node/462 ]
+aliases:     [ /node/462, node/462 ]
 blog categories: [ "freebsd" ]
 flattr username: [ "nesono" ]
 

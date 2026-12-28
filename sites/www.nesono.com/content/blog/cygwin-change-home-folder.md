@@ -5,7 +5,7 @@ date:        2013-08-18
 draft:       false
 promote:     true
 sticky:      false
-aliases:     [ node/434 ]
+aliases:     [ /node/434, node/434 ]
 blog categories: [ "admin" ]
 flattr username: [ "nesono" ]
 

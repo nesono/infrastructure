@@ -6,7 +6,7 @@ changed:     2012-09-25
 draft:       false
 promote:     true
 sticky:      false
-aliases:     [ node/386 ]
+aliases:     [ /node/386, node/386 ]
 flattr username: [ "nesono" ]
 blog categories: [ "admin", "drupal", "web" ]
 

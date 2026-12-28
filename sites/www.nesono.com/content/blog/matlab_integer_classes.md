@@ -6,7 +6,7 @@ changed:     2012-09-27
 draft:       false
 promote:     true
 sticky:      false
-aliases:     [ node/345 ]
+aliases:     [ /node/345, node/345 ]
 blog categories: [ "programming", "matlab" ]
 flattr username: [ "nesono" ]
 

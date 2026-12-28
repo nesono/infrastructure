@@ -5,7 +5,7 @@ date:        2013-08-19
 draft:       false
 promote:     true
 sticky:      false
-aliases:     [ node/435 ]
+aliases:     [ /node/435, node/435 ]
 blog categories: [ "zsh", "bash" ]
 flattr username: [ "nesono" ]
 

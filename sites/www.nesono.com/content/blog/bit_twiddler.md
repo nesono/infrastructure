@@ -6,7 +6,7 @@ changed:     2012-10-04
 draft:       false
 promote:     true
 sticky:      false
-aliases:     [ node/245 ]
+aliases:     [ /node/245, node/245 ]
 blog categories: [ "c/c++" ]
 flattr username: [ "nesono" ]
 

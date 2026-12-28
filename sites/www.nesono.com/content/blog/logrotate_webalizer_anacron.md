@@ -6,7 +6,7 @@ changed:     2012-10-15
 draft:       false
 promote:     true
 sticky:      false
-aliases:     [ node/195 ]
+aliases:     [ /node/195, node/195 ]
 blog categories: [ "admin", "operating systems", "linux", "os x", "ubuntu", "unix" ]
 flattr username: [ "nesono" ]
 

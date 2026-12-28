@@ -6,7 +6,7 @@ changed:     2012-09-27
 draft:       false
 promote:     true
 sticky:      false
-aliases:     [ node/346 ]
+aliases:     [ /node/346, node/346 ]
 blog categories: [ "programming", "matlab" ]
 flattr username: [ "nesono" ]
 

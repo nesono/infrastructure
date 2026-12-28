@@ -6,7 +6,7 @@ changed:     2012-10-04
 draft:       false
 promote:     true
 sticky:      false
-aliases:     [ node/246 ]
+aliases:     [ /node/246, node/246 ]
 blog categories: [ "ubuntu" ]
 flattr username: [ "nesono" ]
 

@@ -6,7 +6,7 @@ changed:     2012-09-24
 draft:       false
 promote:     true
 sticky:      false
-aliases:     [ node/400 ]
+aliases:     [ /node/400, node/400 ]
 blog categories: [ "admin", "matlab", "os x" ]
 flattr username: [ "nesono" ]
 

@@ -5,7 +5,7 @@ date:        2014-02-27
 draft:       false
 promote:     true
 sticky:      false
-aliases:     [ node/443 ]
+aliases:     [ /node/443, node/443 ]
 blog categories: [ "os x", "latex", "r" ]
 flattr username: [ "nesono" ]
 

@@ -5,7 +5,7 @@ date:        2015-03-11
 draft:       false
 promote:     true
 sticky:      false
-aliases:     [ node/457 ]
+aliases:     [ /node/457, node/457 ]
 blog categories: [ "r" ]
 flattr username: [ "nesono" ]
 

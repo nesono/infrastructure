@@ -6,7 +6,7 @@ changed:     2012-09-26
 draft:       false
 promote:     true
 sticky:      false
-aliases:     [ node/365 ]
+aliases:     [ /node/365, node/365 ]
 blog categories: [ "programming", "python" ]
 flattr username: [ "nesono" ]
 

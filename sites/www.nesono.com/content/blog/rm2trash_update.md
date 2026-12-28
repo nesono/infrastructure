@@ -6,7 +6,7 @@ changed:     2012-09-26
 draft:       false
 promote:     true
 sticky:      false
-aliases:     [ node/369 ]
+aliases:     [ /node/369, node/369 ]
 blog categories: [ "programming", "zsh", "apple script", "operating systems", "os x" ]
 flattr username: [ "nesono" ]
 

@@ -5,7 +5,7 @@ date:        2014-07-02
 draft:       false
 promote:     true
 sticky:      false
-aliases:     [ node/446 ]
+aliases:     [ /node/446, node/446 ]
 flattr username: [ "nesono" ]
 blog categories: [ "os x", "shells" ]
 

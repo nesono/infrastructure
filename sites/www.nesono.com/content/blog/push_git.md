@@ -5,7 +5,7 @@ date:        2012-11-07
 draft:       false
 promote:     true
 sticky:      false
-aliases:     [ node/413 ]
+aliases:     [ /node/413, node/413 ]
 blog categories: [ "scm" ]
 flattr username: [ "nesono" ]
 

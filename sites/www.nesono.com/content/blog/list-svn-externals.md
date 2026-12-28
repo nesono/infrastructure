@@ -5,7 +5,7 @@ date:        2013-07-01
 draft:       false
 promote:     true
 sticky:      false
-aliases:     [ node/431 ]
+aliases:     [ /node/431, node/431 ]
 blog categories: [ "programming", "bash", "scm" ]
 flattr username: [ "nesono" ]
 

@@ -5,7 +5,7 @@ date:        2013-07-10
 draft:       true
 promote:     true
 sticky:      false
-aliases:     [ node/433 ]
+aliases:     [ /node/433, node/433 ]
 
 ---
 

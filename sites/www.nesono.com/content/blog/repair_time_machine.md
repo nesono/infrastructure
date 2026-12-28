@@ -6,7 +6,7 @@ changed:     2012-09-26
 draft:       false
 promote:     true
 sticky:      false
-aliases:     [ node/238 ]
+aliases:     [ /node/238, node/238 ]
 blog categories: [ "os x" ]
 flattr username: [ "nesono" ]
 

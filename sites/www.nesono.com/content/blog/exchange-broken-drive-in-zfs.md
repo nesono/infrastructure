@@ -5,7 +5,7 @@ date:        2014-09-23
 draft:       false
 promote:     true
 sticky:      false
-aliases:     [ node/453 ]
+aliases:     [ /node/453, node/453 ]
 flattr username: [ "nesono" ]
 
 ---

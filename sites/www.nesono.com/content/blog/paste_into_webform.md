@@ -5,7 +5,7 @@ date:        2012-05-18
 draft:       false
 promote:     true
 sticky:      false
-aliases:     [ node/378 ]
+aliases:     [ /node/378, node/378 ]
 blog categories: [ "html", "web" ]
 flattr username: [ "nesono" ]
 

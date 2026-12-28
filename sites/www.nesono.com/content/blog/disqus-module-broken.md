@@ -5,7 +5,7 @@ date:        2015-10-10
 draft:       false
 promote:     true
 sticky:      false
-aliases:     [ node/470 ]
+aliases:     [ /node/470, node/470 ]
 blog categories: [ "web", "drupal" ]
 flattr username: [ "nesono" ]
 

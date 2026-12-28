@@ -5,7 +5,7 @@ date:        2015-08-10
 draft:       true
 promote:     true
 sticky:      false
-aliases:     [ node/467 ]
+aliases:     [ /node/467, node/467 ]
 
 ---
 

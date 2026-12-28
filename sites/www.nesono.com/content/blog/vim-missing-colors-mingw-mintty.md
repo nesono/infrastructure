@@ -5,7 +5,7 @@ date:        2013-11-20
 draft:       false
 promote:     true
 sticky:      false
-aliases:     [ node/441 ]
+aliases:     [ /node/441, node/441 ]
 blog categories: [ "operating systems", "windows" ]
 flattr username: [ "nesono" ]
 

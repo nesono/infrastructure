@@ -13,7 +13,7 @@ project low.
 
 A very common visualization of this clutter taking place can be seen in the following created vs resolved graph, taken froma real open source project.
 
-![Created vs Resolved Graph](jira_project_created_vs_resolved_diverging.svg)
+![Approximately 265 issues created and 489 resolved over 300 days](jira_project_created_vs_resolved_diverging.svg)
 
 Millions of POs and TPMs will likely be able to tell you, that this is not an observation that is limited to open source or due to sloppy engineers, it's simply one of the constant battles of project management.
 I have seen it happen over and over in the last 25+ years.

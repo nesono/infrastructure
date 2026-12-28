@@ -40,3 +40,16 @@ jobs:
             exit 1
           fi
           test -s assets/css/stylesheet.*.css
+      - name: Rebuild www.nesono.com and compare with the deployment
+        working-directory: sites/www.nesono.com
+        run: |
+          curl -fsSL https://github.com/gohugoio/hugo/releases/download/v0.170.0/hugo_0.170.0_linux-amd64.tar.gz -o "$RUNNER_TEMP/hugo.tar.gz"
+          echo "0930754ec22ad2dd1a252f8c31a5e57faccc9d15f1c3d381ddafcb96eeb8aef0  $RUNNER_TEMP/hugo.tar.gz" | sha256sum -c -
+          tar -xzf "$RUNNER_TEMP/hugo.tar.gz" -C "$RUNNER_TEMP" hugo
+          mv public "$RUNNER_TEMP/committed"
+          PATH="$RUNNER_TEMP:$PATH" ./build.sh
+          diff -qr "$RUNNER_TEMP/committed" public
+          grep -Fq 'url=https://www.nesono.com/blog/csv_rw_python/' public/node/414/index.html
+          if grep -rlF 'class=post-content></div>' public/blog; then
+            exit 1
+          fi

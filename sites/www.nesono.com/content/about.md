@@ -4,7 +4,7 @@ type:        blog
 date:        2010-01-02
 changed:     2012-04-11
 draft:       false
-aliases:     [ node/271 ]
+aliases:     [ /node/271 ]
 disableShare: true
 ---
 

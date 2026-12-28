@@ -5,7 +5,7 @@ date:        2015-04-19
 draft:       false
 promote:     true
 sticky:      false
-aliases:     [ node/460 ]
+aliases:     [ /node/460, node/460 ]
 blog categories: [ "r" ]
 flattr username: [ "nesono" ]
 

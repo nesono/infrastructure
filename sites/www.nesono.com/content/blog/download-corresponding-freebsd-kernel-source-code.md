@@ -5,7 +5,7 @@ date:        2014-04-14
 draft:       false
 promote:     true
 sticky:      false
-aliases:     [ node/445 ]
+aliases:     [ /node/445, node/445 ]
 blog categories: [ "operating systems", "freebsd" ]
 flattr username: [ "nesono" ]
 

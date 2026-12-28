@@ -6,7 +6,7 @@ changed:     2017-12-06
 draft:       false
 promote:     true
 sticky:      false
-aliases:     [ node/262 ]
+aliases:     [ /node/262, node/262 ]
 blog categories: [ "operating systems", "linux", "os x", "ubuntu", "unix" ]
 flattr username: [ "nesono" ]
 

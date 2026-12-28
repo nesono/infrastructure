@@ -6,7 +6,7 @@ changed:     2012-09-30
 draft:       false
 promote:     true
 sticky:      false
-aliases:     [ node/264 ]
+aliases:     [ /node/264, node/264 ]
 blog categories: [ "creative", "music", "operating systems", "os x" ]
 flattr username: [ "nesono" ]
 

@@ -151,7 +151,6 @@ update command.
 
 | Tag | Scope |
 | --- | --- |
-| `mail_page` | Update the mail help page only after initial deployment |
 | `hot_compose` | Routine configuration and Compose deployment |
 | `provision` | Initial directories, secret copies, and selected configuration; does not include all deployment tasks |
 | `compose` | The entire Compose role, including provisioning tasks |
@@ -163,10 +162,9 @@ the freshly installed server or rebuild the existing installation.
 
 ### Mail help page
 
-Edit [index.html](roles/compose/files/mail.nesono.com/index.html) here.
-Use the routine `hot_compose` deployment above for the initial switch to stock
-Nginx. Later edits need only `--tags mail_page`. Nginx reads the directory
-directly. Ansible copies files without removing obsolete ones.
+Edit [index.html](roles/compose/files/mail.nesono.com/index.html) and deploy
+with `hot_compose` as described above. Nginx reads the directory directly.
+Ansible copies files without removing obsolete ones.
 
 ### Secrets
 

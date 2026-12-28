@@ -1,0 +1,1 @@
+Let's merge this and create another Trail after that, which makes the mail.nesono.com page more visually compelling and easier to read. I also want to have anchors per heading - to be able to copy links to a specific heading for new and existing users

@@ -1,0 +1,1 @@
+And please document how to use X-Spamd-Result as we did for SpamAssassin

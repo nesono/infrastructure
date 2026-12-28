@@ -1,0 +1,7 @@
+Please do the following:
+
+I want to integrate the contents behind mail.nesono.com into this repo - it has been defined in https://github.com/nesono/mail.nesono.com so far, but it's really just an html page after all, that contains some documentation about how to use the nesono mail server (from this very repo).
+
+Right now we are consuming a docker container, where a simple file / (recursive) directory copy might do.
+
+This is also covered by issue #127 on GitHub.

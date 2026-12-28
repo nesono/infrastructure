@@ -1,4 +1,4 @@
-This favicon was generated using the following font:
+The SVG favicon was traced from the original icon generated with this font:
 
 - Font Title: Fira Sans
 - Font Author: undefined

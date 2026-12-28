@@ -5,14 +5,14 @@ title: "nesono //"
 canonifyURLs: true
 
 params:
+  assets:
+    favicon: favicon.svg
   profileMode:
     enabled: false
   disableSpecial1stPost: true
   ShowReadingTime: true
   ShowShareButtons: true
   ShowCodeCopyButtons: true
-  meta:
-    favicon: true
 
 pagination:
   disableAliases: false
@@ -41,3 +41,13 @@ outputs:
 module:
   imports:
     - path: github.com/adityatelange/hugo-PaperMod
+      mounts:
+        - source: assets
+          target: assets
+        - source: i18n
+          target: i18n
+        - source: layouts
+          target: layouts
+        # Keep the theme head available to our favicon override.
+        - source: layouts/partials/head.html
+          target: layouts/partials/papermod-head.html

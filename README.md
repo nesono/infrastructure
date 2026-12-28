@@ -203,6 +203,9 @@ The [Hugo project](sites/www.nesono.com) was imported from
 [nesono/hugo.www.nesono.com](https://github.com/nesono/hugo.www.nesono.com/tree/86b3f252c22480169a6bdb28d11b46453982b855).
 Edit the source here. Commit the generated `public/` directory with each
 source change. Deployment needs neither Hugo nor a separate checkout.
+The site uses [one SVG favicon](sites/www.nesono.com/static/favicon.svg)
+for browser tabs and the web manifest. Devices requiring a PNG touch icon
+may show a default icon instead.
 
 From the repository root, use Hugo 0.170.0 and Go 1.25.4 or newer
 with access to the PaperMod module on the first build. The build cleans
@@ -228,7 +231,7 @@ files in place. Nginx serves the directory directly.
 ```sh
 ansible-playbook -i production/hosts green_nesono.yml --tags www_nesono_com
 curl -fsS https://www.nesono.com/ | cmp - sites/www.nesono.com/public/index.html
-curl -fsS https://www.nesono.com/favicon.ico | cmp - sites/www.nesono.com/public/favicon.ico
+curl -fsS https://www.nesono.com/favicon.svg | cmp - sites/www.nesono.com/public/favicon.svg
 ```
 
 If verification fails, stop and restore the backup into the same directory.

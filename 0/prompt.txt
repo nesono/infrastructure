@@ -1,0 +1,1 @@
+Please add a short paragraph saying that Roundcube filters are applied on the server, and thus can serve as a client agnostic way of filtering. Please also provide a link to further reading for that

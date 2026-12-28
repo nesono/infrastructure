@@ -55,7 +55,9 @@ services:
 
   # For cert creation and manual web page
   mail_nesono_com:
-    image: nesono/mail.nesono.com:2023-02-18
+    image: nginx:1.29-alpine
+    volumes:
+      - /svc/volumes/mail_nesono_com_data:/usr/share/nginx/html:ro
     environment:
       VIRTUAL_HOST: mail.nesono.com,smtp.nesono.com,imap.nesono.com,sieve.nesono.com
       VIRTUAL_PORT: 80

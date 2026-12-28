@@ -160,6 +160,12 @@ Full provisioning includes host-specific filesystem quotas, ownership changes,
 and possible service restarts. Review those tasks before using them to provision
 the freshly installed server or rebuild the existing installation.
 
+### Mail help page
+
+Edit [index.html](roles/compose/files/mail.nesono.com/index.html) and deploy
+with `hot_compose` as described above. Nginx reads the directory directly.
+Ansible copies files without removing obsolete ones.
+
 ### Secrets
 
 Keep the required `secret_*.txt` files in the controller's `secrets/` directory.

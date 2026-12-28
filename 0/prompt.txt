@@ -1,0 +1,31 @@
+Hm, there is no page copied using Ansible. is hot_compse the right tag?
+
+---
+
+I don't see ansible deploying the files. Please point me where that's supposed to happen in the code
+
+---
+
+Nice, let's merge this PR.
+
+---
+
+What's still open for this ticket/issue?
+
+https://github.com/nesono/infrastructure/issues/126
+
+---
+
+Why are you asking me about this all the time? Of course you should be able to use gh for handling stuff with the repo.
+
+---
+
+Ok, let's put this table into sub-issues of #126, and get the page from katja.issing.link and put it into the repo and deploy it from there.
+
+---
+
+I want to let you use entire also, as well as curl
+
+---
+
+How can I allow entire and curl across all projects?

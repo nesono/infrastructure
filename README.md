@@ -197,6 +197,44 @@ directory outside the web root. For rollback restore overwritten files from
 that copy and remove only newly introduced files. Later rollbacks can redeploy
 the previous site files with the same tag. Ansible leaves older assets in place.
 
+### www.nesono.com
+
+The [Hugo project](sites/www.nesono.com) was imported from
+[nesono/hugo.www.nesono.com](https://github.com/nesono/hugo.www.nesono.com/tree/86b3f252c22480169a6bdb28d11b46453982b855).
+Edit the source here. Commit the generated `public/` directory with each
+source change. Deployment needs neither Hugo nor a separate checkout.
+
+From the repository root, use Hugo Extended 0.160.0 and Go 1.25.4 or newer
+with access to the PaperMod module on the first build. The build cleans
+obsolete output, so keep hand-written files outside `public/`.
+
+```sh
+sites/www.nesono.com/build.sh
+git status --short sites/www.nesono.com
+git diff --stat sites/www.nesono.com
+```
+
+With production SSH access, preview the site alone. Routine `hot_compose`
+runs also copy it. Stop if the preview includes unexpected changes.
+
+```sh
+ansible-playbook -i production/hosts green_nesono.yml --tags www_nesono_com --check
+```
+
+Before deploying, back up `/svc/volumes/www_nesono_com_data/` outside the
+web root on the server. Ansible overwrites files in place and leaves old
+files in place. Nginx serves the directory directly.
+
+```sh
+ansible-playbook -i production/hosts green_nesono.yml --tags www_nesono_com
+curl -fsS https://www.nesono.com/ | cmp - sites/www.nesono.com/public/index.html
+curl -fsS https://www.nesono.com/favicon.ico | cmp - sites/www.nesono.com/public/favicon.ico
+```
+
+If verification fails, stop and restore the backup into the same directory.
+Remove only files added by this deployment. Revert the source and generated
+changes together before the next deployment.
+
 ### Secrets
 
 Keep the required `secret_*.txt` files in the controller's `secrets/` directory.

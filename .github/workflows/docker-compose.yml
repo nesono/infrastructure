@@ -27,3 +27,10 @@ jobs:
           test -s katja.issing.link/index.html
           grep -Fq 'href="/favicon.svg"' katja.issing.link/index.html
           test -s katja.issing.link/favicon.svg
+      - name: Check the generated www.nesono.com site
+        working-directory: sites/www.nesono.com/public
+        run: |
+          test -s index.html
+          test -s index.json
+          test -s favicon.ico
+          test -s assets/css/stylesheet.*.css

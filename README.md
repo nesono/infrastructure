@@ -217,8 +217,15 @@ git status --short sites/www.nesono.com
 git diff --stat sites/www.nesono.com
 ```
 
-With production SSH access, preview the site alone. Routine `hot_compose`
-runs also copy it. Stop if the preview includes unexpected changes.
+To preview at http://localhost:1313/ without overwriting the deployable
+files in `public/`, run this from the repository root and stop with Ctrl+C.
+
+```sh
+hugo server --source sites/www.nesono.com --renderToMemory
+```
+
+Routine `hot_compose` runs skip this site. With production SSH access,
+preview the dedicated deployment below. Stop on unexpected changes.
 
 ```sh
 ansible-playbook -i production/hosts green_nesono.yml --tags www_nesono_com --check

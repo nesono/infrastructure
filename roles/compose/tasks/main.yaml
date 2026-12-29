@@ -469,7 +469,7 @@
     group: 0
     directory_mode: "0755"
     mode: "0644"
-  tags: [hot_compose]
+  tags: [hot_compose, mail_nesono_com]
 
 - name: Copy the.issing.link website
   ansible.builtin.copy:
@@ -479,7 +479,7 @@
     group: 0
     directory_mode: "0755"
     mode: "0644"
-  tags: [hot_compose]
+  tags: [hot_compose, the_issing_link]
 
 - name: Copy katja.issing.link website
   ansible.builtin.copy:

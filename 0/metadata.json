@@ -1,0 +1,47 @@
+{
+  "cli_version": "0.13.1",
+  "checkpoint_id": "01MB18YXH6YC4T2D63QRRP778K",
+  "session_id": "01a2bdf5-e68a-7573-92cf-79d405b8bce7",
+  "strategy": "manual-commit",
+  "created_at": "2026-12-29T16:08:34.882878Z",
+  "branch": "issue-161-stage-sites",
+  "checkpoints_count": 1,
+  "save_step_count": 2,
+  "files_touched": [
+    "README.md",
+    "roles/compose/files/validate_site.py",
+    "roles/compose/tasks/main.yaml",
+    "roles/compose/tasks/static_site.yaml",
+    "tests/static_sites.sh",
+    "tests/test_static_sites.py"
+  ],
+  "agent": "Codex",
+  "model": "gpt-6.3-astra",
+  "turn_id": "a6ccb4dc7b26",
+  "compact_transcript_start": 0,
+  "token_usage": {
+    "input_tokens": 18686,
+    "cache_creation_tokens": 0,
+    "cache_read_tokens": 9329612,
+    "output_tokens": 7284,
+    "api_call_count": 42,
+    "subagent_tokens_complete": true
+  },
+  "redaction": {
+    "replacements": 5316,
+    "layers": {
+      "betterleaks": 6,
+      "connection_string": 0,
+      "credential_key": 0,
+      "credential_value": 2,
+      "credentialed_uri": 0,
+      "entropy": 5388,
+      "key_context": 0,
+      "provider_token": 0,
+      "shell_stdin": 0
+    }
+  },
+  "session_metrics": {
+    "turn_count": 22
+  }
+}

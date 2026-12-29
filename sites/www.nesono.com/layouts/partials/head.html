@@ -1,0 +1,4 @@
+{{- /* PaperMod always emits PNG, Apple touch and mask links. */ -}}
+{{- partial "papermod-head.html" . | replaceRE `<link rel="(icon|apple-touch-icon|mask-icon)"[^>]*>` "" | safeHTML -}}
+<link rel="icon" type="image/svg+xml" href="{{ "favicon.svg" | absURL }}">
+<link rel="manifest" href="{{ "site.webmanifest" | absURL }}">

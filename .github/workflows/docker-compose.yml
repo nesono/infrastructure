@@ -27,3 +27,16 @@ jobs:
           test -s katja.issing.link/index.html
           grep -Fq 'href="/favicon.svg"' katja.issing.link/index.html
           test -s katja.issing.link/favicon.svg
+      - name: Check the generated www.nesono.com site
+        working-directory: sites/www.nesono.com/public
+        run: |
+          test -s index.html
+          test -s index.json
+          cmp ../static/favicon.svg favicon.svg
+          grep -Fq 'href=https://www.nesono.com/favicon.svg' index.html
+          grep -Fq 'href=https://www.nesono.com/site.webmanifest' index.html
+          grep -Fq '"/favicon.svg"' site.webmanifest
+          if grep -rlE --include='*.html' 'favicon\.ico|favicon-[0-9]+x[0-9]+\.png|apple-touch-icon\.png|safari-pinned-tab\.svg' .; then
+            exit 1
+          fi
+          test -s assets/css/stylesheet.*.css

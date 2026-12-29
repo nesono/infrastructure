@@ -38,6 +38,7 @@
       - pip
       - btop
       - git
+      - rsync
       - ripgrep
       - jq
       - ranger # file manager

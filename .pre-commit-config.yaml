@@ -1,9 +1,13 @@
+# Preserve generated files byte-for-byte and Markdown hard line breaks.
+exclude: ^sites/www\.nesono\.com/public/
 repos:
   - repo: https://github.com/pre-commit/pre-commit-hooks
     rev: v6.0.0
     hooks:
       - id: trailing-whitespace
+        exclude: ^sites/www\.nesono\.com/(archetypes|content)/
       - id: end-of-file-fixer
+        exclude: ^sites/www\.nesono\.com/(archetypes|content|static)/
       - id: check-yaml
       - id: check-added-large-files
   - repo: https://github.com/ansible-community/ansible-lint.git

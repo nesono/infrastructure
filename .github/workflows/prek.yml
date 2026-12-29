@@ -41,3 +41,45 @@ jobs:
       - uses: j178/prek-action@a823005f58e444f53aa44082571ac2cc45c38a87 # v3.1.3
         with:
           prek-version: "0.5.10"
+      - name: Rebuild www.nesono.com and compare with the deployment
+        working-directory: sites/www.nesono.com
+        run: |
+          curl -fsSL https://github.com/gohugoio/hugo/releases/download/v0.170.0/hugo_0.170.0_linux-amd64.tar.gz -o "$RUNNER_TEMP/hugo.tar.gz"
+          echo "0930754ec22ad2dd1a252f8c31a5e57faccc9d15f1c3d381ddafcb96eeb8aef0  $RUNNER_TEMP/hugo.tar.gz" | sha256sum -c -
+          tar -xzf "$RUNNER_TEMP/hugo.tar.gz" -C "$RUNNER_TEMP" hugo
+          mv public "$RUNNER_TEMP/committed"
+          PATH="$RUNNER_TEMP:$PATH" ./build.sh
+          diff -qr "$RUNNER_TEMP/committed" public
+          grep -Fq 'url=https://www.nesono.com/blog/csv_rw_python/' public/node/414/index.html
+          if grep -rlF 'class=post-content></div>' public/blog; then
+            exit 1
+          fi
+      - name: Test www.nesono.com synchronization on localhost
+        shell: bash
+        run: |
+          export PATH="$RUNNER_TEMP:$PATH"
+          python -m pip install ansible-core
+          dest=$(mktemp -d)
+          touch "$dest/stale"
+          sync_site() {
+            ansible-playbook -i green, -c local green_nesono.yml --tags www_nesono_com \
+              -e "www_nesono_com_root=$dest/" "$@"
+          }
+          echo 'localhost:1313' > sites/www.nesono.com/public/index.html
+          sync_site --check
+          diff -qr "$RUNNER_TEMP/committed" sites/www.nesono.com/public
+          test -f "$dest/stale"
+          test ! -e "$dest/index.html"
+          echo 'localhost:1313' > sites/www.nesono.com/public/index.html
+          sync_site
+          test ! -e "$dest/stale"
+          diff -qr "$RUNNER_TEMP/committed" "$dest"
+          test "$(stat -c %a "$dest/blog")" = 755
+          test "$(stat -c %a "$dest/index.html")" = 644
+          sync_site --check | grep 'changed=0'
+          # Simulate a preview overwriting the homepage after a successful build.
+          echo 'echo localhost:1313 > public/index.html' >> sites/www.nesono.com/build.sh
+          if sync_site --check > "$RUNNER_TEMP/preview.log" 2>&1; then
+            exit 1
+          fi
+          grep -Fq 'The rebuilt homepage is missing or invalid' "$RUNNER_TEMP/preview.log"

@@ -1,4 +1,4 @@
-name: prek
+name: linting
 
 on:
   pull_request:
@@ -6,7 +6,7 @@ on:
     branches: [main]
 
 jobs:
-  prek:
+  linting:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v6

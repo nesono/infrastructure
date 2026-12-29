@@ -11,7 +11,7 @@ are made in this repository and copied to the server by Ansible.
 ## Local checks
 
 Run `prek run --all-files` from the repository root to reproduce the CI
-checks. The [workflow](.github/workflows/linting.yml) pins prek and uses the
+checks. The [workflow](.github/workflows/prek.yml) pins prek and uses the
 hooks in `.pre-commit-config.yaml`. CI fetches the collections from upstream
 Git tags and runs Ansible lint offline. Local runs use the default Ansible
 lint configuration and may contact Galaxy to install missing collections.

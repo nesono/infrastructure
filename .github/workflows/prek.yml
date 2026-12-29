@@ -60,3 +60,8 @@ jobs:
           test "$(stat -c %a "$dest/blog")" = 755
           test "$(stat -c %a "$dest/index.html")" = 644
           sync_site --check | grep 'changed=0'
+          echo '<link rel=canonical href=http://localhost:1313/>' > sites/www.nesono.com/public/index.html
+          if sync_site --check > "$RUNNER_TEMP/preview.log" 2>&1; then
+            exit 1
+          fi
+          grep -Fq 'Stop Hugo preview' "$RUNNER_TEMP/preview.log"

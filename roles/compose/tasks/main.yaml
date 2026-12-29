@@ -492,10 +492,14 @@
   tags: [hot_compose, katja_issing_link]
 
 - name: Check the local homepage before mirroring www.nesono.com
+  vars:
+    homepage: "{{ playbook_dir }}/sites/www.nesono.com/public/index.html"
   ansible.builtin.assert:
     that:
-      - lookup('ansible.builtin.file', playbook_dir ~ '/sites/www.nesono.com/public/index.html') | length > 0
-    fail_msg: Build www.nesono.com before synchronizing the web root.
+      - homepage is file
+      - "'rel=canonical href=https://www.nesono.com/' in lookup('ansible.builtin.file', homepage)"
+      - "'livereload.js' not in lookup('ansible.builtin.file', homepage)"
+    fail_msg: Stop Hugo preview and run sites/www.nesono.com/build.sh before deploying.
   tags: [www_nesono_com]
 
 - name: Synchronize www.nesono.com website

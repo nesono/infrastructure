@@ -152,6 +152,7 @@ update command.
 | Tag | Scope |
 | --- | --- |
 | `hot_compose` | Routine configuration and Compose deployment |
+| `static_sites` | Deploy the.issing.link, katja.issing.link and www.nesono.com only |
 | `provision` | Initial directories, secret copies, and selected configuration; does not include all deployment tasks |
 | `compose` | The entire Compose role, including provisioning tasks |
 
@@ -159,6 +160,30 @@ The `common` and `docker` roles configure the host and Docker installation.
 Full provisioning includes host-specific filesystem quotas, ownership changes,
 and possible service restarts. Review those tasks before using them to provision
 the freshly installed server or rebuild the existing installation.
+
+### Static sites
+
+On a provisioned server, `static_sites` runs the same tasks as
+`the_issing_link`, `katja_issing_link` and `www_nesono_com` together.
+It skips the mail help page and does not reconcile Compose services.
+Use any one of those tags to deploy just that site.
+
+From the repository root, follow the [www.nesono.com prerequisites](#wwwnesonocom)
+and stop any disk-based Hugo preview. Check mode rebuilds local `public/`
+and leaves the server unchanged.
+
+```sh
+ansible-playbook -i production/hosts green_nesono.yml --tags static_sites --check --diff
+```
+
+Stop on unexpected changes or deletions. Back up all three web roots outside
+the served directories before deploying. Only www.nesono.com deletes stale
+files. The sites update in sequence, so if a later task fails, check earlier
+sites and restore affected directories as described below.
+
+```sh
+ansible-playbook -i production/hosts green_nesono.yml --tags static_sites
+```
 
 ### Mail help page
 

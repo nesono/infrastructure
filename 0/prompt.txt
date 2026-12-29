@@ -1,0 +1,13 @@
+I added tags to the other websites too now, to be symmetric in terms of ansible usage.
+
+---
+
+I just deployed and the theme seems to be completely broken. Please fix this
+
+---
+
+Also the links don't seem to work. It's completely messed up as it seems
+
+---
+
+What was wrong?

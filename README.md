@@ -201,8 +201,10 @@ the previous site files with the same tag. Ansible leaves older assets in place.
 
 The [Hugo project](sites/www.nesono.com) was imported from
 [nesono/hugo.www.nesono.com](https://github.com/nesono/hugo.www.nesono.com/tree/86b3f252c22480169a6bdb28d11b46453982b855).
-Edit the source here. Commit the generated `public/` directory with each
-source change. Ansible runs `build.sh` on the controller before every sync,
+Edit the source here. Commit `public/` with the source so reviewers can
+inspect the output and CI can compare it against a clean build. Deployment
+uses the current local source, including uncommitted changes. Review
+`git status --short sites/www.nesono.com` before deploying. Ansible runs `build.sh` on the controller before every sync,
 including `--check`. This replaces local `public/` even in check mode.
 The server needs no Hugo installation.
 The site uses [one SVG favicon](sites/www.nesono.com/static/favicon.svg)

@@ -510,7 +510,7 @@
       - homepage is file
       - "'rel=canonical href=https://www.nesono.com/' in lookup('ansible.builtin.file', homepage)"
       - "'livereload.js' not in lookup('ansible.builtin.file', homepage)"
-    fail_msg: Stop Hugo preview and run sites/www.nesono.com/build.sh before deploying.
+    fail_msg: The rebuilt homepage is missing or invalid. Stop any disk-based Hugo preview and retry.
   tags: [www_nesono_com]
 
 - name: Synchronize www.nesono.com website

@@ -77,3 +77,9 @@ jobs:
           test "$(stat -c %a "$dest/blog")" = 755
           test "$(stat -c %a "$dest/index.html")" = 644
           sync_site --check | grep 'changed=0'
+          # Simulate a preview overwriting the homepage after a successful build.
+          echo 'echo localhost:1313 > public/index.html' >> sites/www.nesono.com/build.sh
+          if sync_site --check > "$RUNNER_TEMP/preview.log" 2>&1; then
+            exit 1
+          fi
+          grep -Fq 'The rebuilt homepage is missing or invalid' "$RUNNER_TEMP/preview.log"

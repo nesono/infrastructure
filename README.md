@@ -224,16 +224,20 @@ files in `public/`, run this from the repository root and stop with Ctrl+C.
 hugo server --source sites/www.nesono.com --renderToMemory
 ```
 
-Routine `hot_compose` runs skip this site. With production SSH access,
-preview the dedicated deployment below. Stop on unexpected changes.
+Routine `hot_compose` runs skip this site. Install the pinned collections
+with `ansible-galaxy collection install -r requirements.yml`. The controller
+and server both need `rsync` (included in the common role on new hosts).
+Use SSH key or agent access to the production root account with a verified
+host key. Preview the changes and stop on unexpected paths or errors.
 
 ```sh
 ansible-playbook -i production/hosts green_nesono.yml --tags www_nesono_com --check
 ```
 
 Before deploying, back up `/svc/volumes/www_nesono_com_data/` outside the
-web root on the server. Ansible overwrites files in place and leaves old
-files in place. Nginx serves the directory directly.
+web root on the server. Ansible uses rsync checksums to skip unchanged
+content even after a rebuild. Files absent from the source remain on the
+server. Nginx serves the directory directly.
 
 ```sh
 ansible-playbook -i production/hosts green_nesono.yml --tags www_nesono_com

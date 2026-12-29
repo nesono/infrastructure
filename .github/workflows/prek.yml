@@ -54,11 +54,20 @@ jobs:
           if grep -rlF 'class=post-content></div>' public/blog; then
             exit 1
           fi
-      - name: Test www.nesono.com synchronization on localhost
+      - name: Test static site selection and www.nesono.com synchronization
         shell: bash
         run: |
           export PATH="$RUNNER_TEMP:$PATH"
           python -m pip install ansible-core
+          # The grouped tag must select exactly the three individual sites.
+          site_tasks() {
+            ansible-playbook -i green, green_nesono.yml --list-tasks --tags "$1" |
+              sed -n '/^    tasks:/,$p'
+          }
+          site_tasks the_issing_link,katja_issing_link,www_nesono_com > "$RUNNER_TEMP/individual"
+          site_tasks static_sites > "$RUNNER_TEMP/grouped"
+          test "$(grep -c 'TAGS:' "$RUNNER_TEMP/grouped")" = 5
+          diff -u "$RUNNER_TEMP/individual" "$RUNNER_TEMP/grouped"
           dest=$(mktemp -d)
           touch "$dest/stale"
           sync_site() {

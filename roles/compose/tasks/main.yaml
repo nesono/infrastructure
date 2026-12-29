@@ -479,7 +479,7 @@
     group: 0
     directory_mode: "0755"
     mode: "0644"
-  tags: [hot_compose, the_issing_link]
+  tags: [hot_compose, static_sites, the_issing_link]
 
 - name: Copy katja.issing.link website
   ansible.builtin.copy:
@@ -489,7 +489,7 @@
     group: 0
     directory_mode: "0755"
     mode: "0644"
-  tags: [hot_compose, katja_issing_link]
+  tags: [hot_compose, static_sites, katja_issing_link]
 
 - name: Build www.nesono.com on the controller
   ansible.builtin.command:
@@ -500,7 +500,7 @@
   run_once: true
   check_mode: false # Preview the same freshly built site that a deployment would publish.
   changed_when: false
-  tags: [www_nesono_com]
+  tags: [static_sites, www_nesono_com]
 
 - name: Check the local homepage before mirroring www.nesono.com
   vars:
@@ -511,7 +511,7 @@
       - "'rel=canonical href=https://www.nesono.com/' in lookup('ansible.builtin.file', homepage)"
       - "'livereload.js' not in lookup('ansible.builtin.file', homepage)"
     fail_msg: The rebuilt homepage is missing or invalid. Stop any disk-based Hugo preview and retry.
-  tags: [www_nesono_com]
+  tags: [static_sites, www_nesono_com]
 
 - name: Synchronize www.nesono.com website
   ansible.posix.synchronize:
@@ -530,7 +530,7 @@
   changed_when: >-
     compose_www_sync.stdout_lines | default([]) |
     reject('match', '^[.]f[.][.]T[.][.][.][.] ') | list | length > 0
-  tags: [www_nesono_com]
+  tags: [static_sites, www_nesono_com]
 
 - name: Copy Docker Compose yaml
   ansible.builtin.copy:

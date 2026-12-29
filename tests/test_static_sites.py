@@ -55,6 +55,12 @@ class SiteValidation(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "missing.png"):
             validate(self.root, "example.org")
 
+    def test_optional_canonical_url(self):
+        self.page("Hello")
+        validate(self.root, "example.org")
+        with self.assertRaisesRegex(ValueError, "canonical"):
+            validate(self.root, "example.org", "https://example.org/")
+
     def test_preview_script(self):
         self.page('<script src="http://localhost:1313/livereload.js"></script>')
         with self.assertRaisesRegex(ValueError, "preview"):
@@ -93,5 +99,6 @@ class ReleaseSwitch(unittest.TestCase):
 
     def test_switch_uses_relative_link(self):
         publish(self.stage, "example.org", self.expected)
-        self.assertEqual(self.live.readlink(), Path("release-test"))
+        self.assertFalse(self.live.readlink().is_absolute())
+        self.assertRegex(self.live.readlink().name, r"^release-[0-9a-f]{32}$")
         self.assertEqual(fingerprint(self.live), self.expected)

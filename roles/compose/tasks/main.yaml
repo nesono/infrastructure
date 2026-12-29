@@ -495,6 +495,7 @@
   ansible.builtin.import_tasks: static_site.yaml
   vars:
     compose_site: www.nesono.com
+    compose_site_canonical: https://www.nesono.com/
     compose_site_source: "{{ playbook_dir }}/sites/www.nesono.com/public"
   tags: [static_sites, www_nesono_com]
 

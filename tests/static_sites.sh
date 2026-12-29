@@ -58,22 +58,46 @@ diff -qr "$dest/committed" "$live"
 root="$dest/sites/the.issing.link"
 container=$(docker run --rm -d -v "$root:/usr/share/nginx:ro" nginx:1.29-alpine)
 trap 'docker stop "$container" >/dev/null; rm -rf "$dest"' EXIT
-fetch_home() {
-  docker exec "$container" curl -fsS --retry 5 --retry-connrefused http://127.0.0.1/
+source_site=roles/compose/files/the.issing.link
+verify_live() {
+  for file in index.html style.css; do
+    docker exec "$container" curl -fsS --retry 5 --retry-connrefused "http://127.0.0.1/$file" |
+      cmp - "$1/$file"
+  done
 }
-fetch_home | cmp - roles/compose/files/the.issing.link/index.html
-stage=$(mktemp -d "$root/.stage-XXXXXXXX")
-mkdir "$stage/site"
-cp "$root/html/index.html" "$root/html/favicon.svg" "$stage/site/"
-echo '<!-- next release -->' >> "$stage/site/index.html"
-validator=roles/compose/files/validate_site.py
-if python3 "$validator" publish "$stage" the.issing.link invalid > "$dest/invalid.log" 2>&1; then
+verify_live "$source_site"
+first=$(readlink "$root/html")
+mkdir "$root/release-unmanaged"
+
+# Deploy real edits through the single-site tag with the original Nginx still running.
+sed 's|<title>the.issing.link</title>|<title>Second edition</title>|' "$source_site/index.html" > "$dest/new.html"
+mv "$dest/new.html" "$source_site/index.html"
+echo 'body { color: navy; }' >> "$source_site/style.css"
+deploy --tags the_issing_link
+second=$(readlink "$root/html")
+test "$first" != "$second"
+verify_live "$source_site"
+grep -q 'Second edition' "$root/html/index.html"
+
+# A failed update must preserve the live version and the rollback candidate.
+mv "$source_site/style.css" "$dest/style.css"
+if deploy --tags the_issing_link > "$dest/invalid.log" 2>&1; then
   exit 1
 fi
 grep -Fq 'style.css' "$dest/invalid.log"
-fetch_home | cmp - roles/compose/files/the.issing.link/index.html
-cp "$root/html/style.css" "$stage/site/"
-digest=$(python3 "$validator" validate "$stage/site" the.issing.link)
-python3 "$validator" publish "$stage" the.issing.link "$digest"
-fetch_home | cmp - "$root/html/index.html"
-grep -q 'next release' "$root/html/index.html"
+test "$second" = "$(readlink "$root/html")"
+test -f "$root/$first/index.html"
+mv "$dest/style.css" "$source_site/style.css"
+verify_live "$source_site"
+
+# A third release prunes only the oldest managed version. Roll back to the second.
+cp -R "$source_site" "$dest/second"
+echo 'body { color: teal; }' >> "$source_site/style.css"
+deploy --tags the_issing_link
+verify_live "$source_site"
+test ! -e "$root/$first"
+test -d "$root/release-unmanaged"
+test -d "$root/$second"
+ln -s "$second" "$root/html.rollback"
+python3 -c 'import os, sys; os.replace(*sys.argv[1:])' "$root/html.rollback" "$root/html"
+verify_live "$dest/second"

@@ -1,9 +1,12 @@
 """Check static HTML and its local assets without making network requests."""
 
+import fcntl
 import hashlib
 import json
 import re
+import shutil
 import sys
+import uuid
 from html.parser import HTMLParser
 from pathlib import Path
 from urllib.parse import unquote, urljoin, urlsplit
@@ -58,7 +61,7 @@ class Page(HTMLParser):
             self.assets.extend(css_assets(data))
 
 
-def validate(root, host):
+def validate(root, host, canonical=""):
     home = root / "index.html"
     if not home.is_file() or home.is_symlink():
         raise ValueError(f"{host}: missing index.html")
@@ -80,7 +83,7 @@ def validate(root, host):
                     re.IGNORECASE | re.DOTALL,
                 ):
                     raise ValueError(f"{host}: incomplete index.html")
-                if host == "www.nesono.com" and page.canonical != origin:
+                if canonical and page.canonical != canonical:
                     raise ValueError(f"{host}: invalid homepage canonical URL")
             assets = page.assets
         elif path.suffix == ".webmanifest":
@@ -119,17 +122,34 @@ def fingerprint(root):
     return digest.hexdigest()
 
 
-def publish(stage, host, expected):
+def publish(stage, host, expected, canonical=""):
     candidate = stage / "site"
-    validate(candidate, host)
+    validate(candidate, host, canonical)
     if fingerprint(candidate) != expected:
         raise ValueError(f"{host}: staged files differ from the validated source")
-    release = stage.parent / stage.name.replace(".stage-", "release-", 1)
-    candidate.rename(release)
-    # Both names are on the same filesystem. The target resolves inside Nginx.
-    link = stage / "next"
-    link.symlink_to(release.name)
-    link.replace(stage.parent / "html")
+    root = stage.parent
+    live = root / "html"
+    # Serialize the switch and pruning, but never block another transfer.
+    with (root / ".publish.lock").open("a") as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX)
+        previous = live.resolve() if live.is_symlink() else None
+        release = root / f"release-{uuid.uuid4().hex}"
+        candidate.rename(release)
+        # The relative target resolves on both the host and the Nginx mount.
+        link = stage / "next"
+        link.symlink_to(release.name)
+        link.replace(live)
+
+        for old in root.glob("release-*"):
+            if not re.fullmatch(r"release-[0-9a-f]{32}", old.name):
+                continue
+            if (
+                old != release
+                and old.resolve() != previous
+                and not old.is_symlink()
+                and old.is_dir()
+            ):
+                shutil.rmtree(old)
 
 
 if __name__ == "__main__":

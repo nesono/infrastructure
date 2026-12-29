@@ -6,6 +6,7 @@
       - validate
       - "{{ compose_site_source }}"
       - "{{ compose_site }}"
+      - "{{ compose_site_canonical | default('') }}"
   delegate_to: localhost
   become: false
   check_mode: false
@@ -54,6 +55,7 @@
         cmd: >-
           validate_site.py publish {{ compose_site_stage.path | quote }}
           {{ compose_site }} {{ compose_site_source_hash.stdout }}
+          {{ compose_site_canonical | default('') | quote }}
         executable: python3
 
   always:

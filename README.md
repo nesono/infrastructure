@@ -185,9 +185,16 @@ on the server. Review local source changes and stop on unexpected results.
 ansible-playbook -i production/hosts green_nesono.yml --tags static_sites --check --diff
 ```
 
-**Production.** Back up the current sites first. Record the current `html`
-link for each migrated site. The following command publishes one site at a
-time. On an unmigrated server it prepares the new roots for the migration below.
+To test locally with Docker running, run `bash tests/static_sites.sh` from
+the repository root. It uses temporary web roots and a disposable Nginx
+container. It deploys edits to a copy of the.issing.link, rejects a missing
+stylesheet, verifies a third release and checks rollback over HTTP.
+
+**Production.** Back up the current sites first. On the server, record the
+current link for each migrated site before publishing. For example, run
+`readlink /svc/volumes/static_sites/the.issing.link/html`. The following
+command runs on the controller and publishes one site at a time. On an
+unmigrated server it prepares the new roots for the migration below.
 
 ```sh
 ansible-playbook -i production/hosts green_nesono.yml --tags static_sites
@@ -198,9 +205,10 @@ For each changed site Ansible transfers a fresh copy under
 referenced local assets and compares the staged files with the controller.
 A relative `html` symlink switches atomically to the validated release.
 Nginx sees that link inside a read-only parent mount. Files omitted from
-the new release disappear from the served tree. Earlier releases remain
-on disk. A failure before the switch leaves that site unchanged. Sites
-already published in the same run stay updated.
+the new release disappear from the served tree. Each successful switch keeps
+the preceding release for rollback and prunes older managed releases for that
+site. Keep backups outside these directories. A validation failure preserves
+both releases. Sites already published in the same run stay updated.
 
 After a switch, compare the homepage and assets over HTTPS. For example,
 from the repository root run
@@ -211,8 +219,10 @@ curl -fsS https://the.issing.link/style.css | cmp - roles/compose/files/the.issi
 ```
 
 If verification fails, stop deployments. In the affected site's directory
-on the server, confirm the recorded release still exists. Set `previous`
-to its relative directory name and switch back.
+on the server, set `previous` to the relative directory name recorded above.
+Confirm the release still exists and switch back. Verify the page and assets
+again before resuming deployments. For the first migration use the saved
+Compose configuration below instead.
 
 ```sh
 test -f "$previous/index.html" && ln -s "$previous" html.rollback && mv -Tf html.rollback html

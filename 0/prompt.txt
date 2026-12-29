@@ -1,0 +1,9 @@
+Shouldn't Ansible run the hugo command to ensure public is in the right state?
+
+---
+
+Rebuild public/ in place before syncing
+
+---
+
+It's ok, because the controller is my laptop for now.

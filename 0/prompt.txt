@@ -1,0 +1,5 @@
+Why is delete: false in the nesono.com synchronization?
+
+---
+
+Let's change that to true, why would I want stale file lingering around in the html root?

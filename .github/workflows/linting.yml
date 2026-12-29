@@ -54,41 +54,10 @@ jobs:
           if grep -rlF 'class=post-content></div>' public/blog; then
             exit 1
           fi
-      - name: Test static site selection and www.nesono.com synchronization
+      - name: Test static site staging and publication
         shell: bash
         run: |
           export PATH="$RUNNER_TEMP:$PATH"
           python -m pip install ansible-core
-          # The grouped tag must select exactly the three individual sites.
-          site_tasks() {
-            ansible-playbook -i green, green_nesono.yml --list-tasks --tags "$1" |
-              sed -n '/^    tasks:/,$p'
-          }
-          site_tasks the_issing_link,katja_issing_link,www_nesono_com > "$RUNNER_TEMP/individual"
-          site_tasks static_sites > "$RUNNER_TEMP/grouped"
-          test "$(grep -c 'TAGS:' "$RUNNER_TEMP/grouped")" = 5
-          diff -u "$RUNNER_TEMP/individual" "$RUNNER_TEMP/grouped"
-          dest=$(mktemp -d)
-          touch "$dest/stale"
-          sync_site() {
-            ansible-playbook -i green, -c local green_nesono.yml --tags www_nesono_com \
-              -e "www_nesono_com_root=$dest/" "$@"
-          }
-          echo 'localhost:1313' > sites/www.nesono.com/public/index.html
-          sync_site --check
-          diff -qr "$RUNNER_TEMP/committed" sites/www.nesono.com/public
-          test -f "$dest/stale"
-          test ! -e "$dest/index.html"
-          echo 'localhost:1313' > sites/www.nesono.com/public/index.html
-          sync_site
-          test ! -e "$dest/stale"
-          diff -qr "$RUNNER_TEMP/committed" "$dest"
-          test "$(stat -c %a "$dest/blog")" = 755
-          test "$(stat -c %a "$dest/index.html")" = 644
-          sync_site --check | grep 'changed=0'
-          # Simulate a preview overwriting the homepage after a successful build.
-          echo 'echo localhost:1313 > public/index.html' >> sites/www.nesono.com/build.sh
-          if sync_site --check > "$RUNNER_TEMP/preview.log" 2>&1; then
-            exit 1
-          fi
-          grep -Fq 'The rebuilt homepage is missing or invalid' "$RUNNER_TEMP/preview.log"
+          python -m unittest discover -s tests -p test_static_sites.py
+          bash tests/static_sites.sh

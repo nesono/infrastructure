@@ -612,7 +612,7 @@ services:
     # For cert creation and manual web page
     image: nginx:1.29-alpine
     volumes:
-      - /svc/volumes/mail_nesono_com_data:/usr/share/nginx/html:ro
+      - /svc/volumes/static_sites/mail.nesono.com:/usr/share/nginx:ro
     environment:
       VIRTUAL_HOST: mail.nesono.com,smtp.nesono.com,imap.nesono.com,sieve.nesono.com
       VIRTUAL_PORT: 80
@@ -626,7 +626,7 @@ services:
   the_issing_link:
     image: nginx:1.29-alpine
     volumes:
-      - /svc/volumes/the_issing_link_data:/usr/share/nginx/html:ro
+      - /svc/volumes/static_sites/the.issing.link:/usr/share/nginx:ro
     environment:
       VIRTUAL_HOST: the.issing.link
       VIRTUAL_PORT: 80
@@ -640,7 +640,7 @@ services:
   katja_issing_link:
     image: nginx:1.29-alpine
     volumes:
-      - katja_issing_link_data:/usr/share/nginx/html
+      - /svc/volumes/static_sites/katja.issing.link:/usr/share/nginx:ro
     environment:
       VIRTUAL_HOST: katja.issing.link
       VIRTUAL_PORT: 80
@@ -654,7 +654,7 @@ services:
   www_nesono_com:
     image: nginx:1.29-alpine
     volumes:
-      - www_nesono_com_data:/usr/share/nginx/html
+      - /svc/volumes/static_sites/www.nesono.com:/usr/share/nginx:ro
     environment:
       VIRTUAL_HOST: www.nesono.com
       VIRTUAL_PORT: 80
@@ -1134,19 +1134,6 @@ volumes:
       o: bind
       type: none
       device: /svc/volumes/cloud_noerpel_data
-  # static websites
-  www_nesono_com_data:
-    driver: local
-    driver_opts:
-      o: bind
-      type: none
-      device: /svc/volumes/www_nesono_com_data
-  katja_issing_link_data:
-    driver: local
-    driver_opts:
-      o: bind
-      type: none
-      device: /svc/volumes/katja_issing_link_data
   # wordpress
   mysql_wordpress_noerpel_data:
     driver: local

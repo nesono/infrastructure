@@ -33,4 +33,4 @@ Depending on the task you might find those commands useful:
 That's it,  
 iss
 
-[1]: https://www.nesono.com/content/windbg-breakpoint-stuff "WinDbg Breakpoint Stuff"
+[1]: /blog/windbg-breakpoint-stuff/ "WinDbg Breakpoint Stuff"

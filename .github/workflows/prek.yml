@@ -46,16 +46,17 @@ jobs:
         run: |
           python -m pip install ansible-core
           dest=$(mktemp -d)
-          touch "$dest/keep"
+          touch "$dest/stale"
           sync_site() {
             ansible-playbook -i green, -c local green_nesono.yml --tags www_nesono_com \
               -e "www_nesono_com_root=$dest/" "$@"
           }
           sync_site --check
+          test -f "$dest/stale"
           test ! -e "$dest/index.html"
           sync_site
-          test -f "$dest/keep"
-          diff -qr -x keep sites/www.nesono.com/public "$dest"
+          test ! -e "$dest/stale"
+          diff -qr sites/www.nesono.com/public "$dest"
           test "$(stat -c %a "$dest/blog")" = 755
           test "$(stat -c %a "$dest/index.html")" = 644
           sync_site --check | grep 'changed=0'

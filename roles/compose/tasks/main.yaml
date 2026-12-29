@@ -491,6 +491,13 @@
     mode: "0644"
   tags: [hot_compose, katja_issing_link]
 
+- name: Check the local homepage before mirroring www.nesono.com
+  ansible.builtin.assert:
+    that:
+      - lookup('ansible.builtin.file', playbook_dir ~ '/sites/www.nesono.com/public/index.html') | length > 0
+    fail_msg: Build www.nesono.com before synchronizing the web root.
+  tags: [www_nesono_com]
+
 - name: Synchronize www.nesono.com website
   ansible.posix.synchronize:
     src: "{{ playbook_dir }}/sites/www.nesono.com/public/"
@@ -501,7 +508,7 @@
     times: true
     perms: true
     verify_host: true
-    delete: false
+    delete: true
     rsync_opts:
       - --chmod=Du=rwx,Dgo=rx,Fu=rw,Fgo=r
   tags: [www_nesono_com]

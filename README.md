@@ -228,16 +228,17 @@ Routine `hot_compose` runs skip this site. Install the pinned collections
 with `ansible-galaxy collection install -r requirements.yml`. The controller
 and server both need `rsync` (included in the common role on new hosts).
 Use SSH key or agent access to the production root account with a verified
-host key. Preview the changes and stop on unexpected paths or errors.
+host key. **Deployment deletes files in the server web root that are absent
+from `public/`.** Review the dry run and stop on unexpected deletions,
+local preview output or errors.
 
 ```sh
-ansible-playbook -i production/hosts green_nesono.yml --tags www_nesono_com --check
+ansible-playbook -i production/hosts green_nesono.yml --tags www_nesono_com --check --diff
 ```
 
 Before deploying, back up `/svc/volumes/www_nesono_com_data/` outside the
 web root on the server. Ansible uses rsync checksums to skip unchanged
-content even after a rebuild. Files absent from the source remain on the
-server. Nginx serves the directory directly.
+content even after a rebuild. Nginx serves the directory directly.
 
 ```sh
 ansible-playbook -i production/hosts green_nesono.yml --tags www_nesono_com

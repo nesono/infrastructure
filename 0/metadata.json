@@ -1,0 +1,46 @@
+{
+  "cli_version": "0.13.1",
+  "checkpoint_id": "01MB0DE4S6B2DBH5RPH6X7M9H0",
+  "session_id": "01a2bdf5-e68a-7573-92cf-79d405b8bce7",
+  "strategy": "manual-commit",
+  "created_at": "2026-12-29T08:07:31.389238Z",
+  "branch": "issue-158-www-nesono",
+  "checkpoints_count": 2,
+  "files_touched": [
+    ".github/workflows/prek.yml",
+    "README.md",
+    "requirements.yml",
+    "roles/compose/tasks/main.yaml"
+  ],
+  "agent": "Codex",
+  "model": "gpt-6.3-astra",
+  "turn_id": "4d8280a2baa8",
+  "checkpoint_transcript_start": 1255,
+  "transcript_lines_at_start": 1255,
+  "compact_transcript_start": 254,
+  "token_usage": {
+    "input_tokens": 9800,
+    "cache_creation_tokens": 0,
+    "cache_read_tokens": 2815475,
+    "output_tokens": 3238,
+    "api_call_count": 23,
+    "subagent_tokens_complete": true
+  },
+  "redaction": {
+    "replacements": 5306,
+    "layers": {
+      "betterleaks": 2,
+      "connection_string": 0,
+      "credential_key": 0,
+      "credential_value": 0,
+      "credentialed_uri": 0,
+      "entropy": 5384,
+      "key_context": 0,
+      "provider_token": 0,
+      "shell_stdin": 0
+    }
+  },
+  "session_metrics": {
+    "turn_count": 15
+  }
+}

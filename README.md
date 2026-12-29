@@ -202,7 +202,9 @@ the previous site files with the same tag. Ansible leaves older assets in place.
 The [Hugo project](sites/www.nesono.com) was imported from
 [nesono/hugo.www.nesono.com](https://github.com/nesono/hugo.www.nesono.com/tree/86b3f252c22480169a6bdb28d11b46453982b855).
 Edit the source here. Commit the generated `public/` directory with each
-source change. Deployment needs neither Hugo nor a separate checkout.
+source change. Ansible runs `build.sh` on the controller before every sync,
+including `--check`. This replaces local `public/` even in check mode.
+The server needs no Hugo installation.
 The site uses [one SVG favicon](sites/www.nesono.com/static/favicon.svg)
 for browser tabs and the web manifest. Devices requiring a PNG touch icon
 may show a default icon instead.
@@ -228,7 +230,7 @@ Routine `hot_compose` runs skip this site. Install the pinned collections
 with `ansible-galaxy collection install -r requirements.yml`. The controller
 and server both need `rsync` (included in the common role on new hosts).
 Use SSH key or agent access to the production root account with a verified
-host key. **Deployment deletes files in the server web root that are absent
+host key. Stop any disk-based Hugo preview before deploying. **Deployment deletes files in the server web root that are absent
 from `public/`.** Review the dry run and stop on unexpected deletions,
 local preview output or errors.
 

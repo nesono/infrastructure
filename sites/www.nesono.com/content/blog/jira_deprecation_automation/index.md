@@ -3,7 +3,7 @@ title: "Jira Deprecation Automation"
 date: 2026-04-06T22:52:11+02:00
 ---
 
-Software projects have the tendency to always grow out of proportion and most often
+Software projects have the tendency to grow out of proportion and most often
 become hard to manage because of all the other tickets.
 While this Jira automation is not a replacement for regular clean-ups and
 refinements of your tickets, it definitely helped us to keep the clutter in the

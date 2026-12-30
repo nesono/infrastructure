@@ -5,6 +5,9 @@ title: "nesono //"
 canonifyURLs: true
 
 params:
+  footer:
+    hideCopyright: true
+    text: "© [nesono //](/)"
   assets:
     favicon: favicon.svg
   profileMode:

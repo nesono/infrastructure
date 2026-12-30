@@ -1,0 +1,66 @@
+- name: Validate local source for {{ compose_site }}
+  ansible.builtin.command:
+    argv:
+      - "{{ ansible_playbook_python }}"
+      - "{{ role_path }}/files/validate_site.py"
+      - validate
+      - "{{ compose_site_source }}"
+      - "{{ compose_site }}"
+      - "{{ compose_site_canonical | default('') }}"
+  delegate_to: localhost
+  become: false
+  check_mode: false
+  changed_when: false
+  register: compose_site_source_hash
+
+- name: Compare with the active release of {{ compose_site }}
+  ansible.builtin.script:
+    cmd: validate_site.py current {{ (compose_sites_root ~ '/' ~ compose_site) | quote }}
+    executable: python3
+  check_mode: false
+  register: compose_site_active
+  changed_when: compose_site_active.stdout | trim != compose_site_source_hash.stdout
+
+- name: Stage and publish {{ compose_site }}
+  when: compose_site_active is changed and not ansible_check_mode
+  vars:
+    compose_site_root: "{{ compose_sites_root }}/{{ compose_site }}"
+  block:
+    - name: Create the parent directory for {{ compose_site }}
+      ansible.builtin.file:
+        path: "{{ compose_site_root }}"
+        state: directory
+        mode: "0755"
+
+    - name: Allocate private staging space for {{ compose_site }}
+      ansible.builtin.tempfile:
+        path: "{{ compose_site_root }}"
+        state: directory
+        prefix: .stage-
+      register: compose_site_stage
+
+    - name: Transfer files to staging for {{ compose_site }}
+      ansible.posix.synchronize:
+        src: "{{ compose_site_source }}/"
+        dest: "{{ compose_site_stage.path }}/site/"
+        archive: false
+        recursive: true
+        perms: true
+        verify_host: true
+        rsync_opts:
+          - --chmod=Du=rwx,Dgo=rx,Fu=rw,Fgo=r
+
+    - name: Validate staged files and atomically switch {{ compose_site }}
+      ansible.builtin.script:
+        cmd: >-
+          validate_site.py publish {{ compose_site_stage.path | quote }}
+          {{ compose_site }} {{ compose_site_source_hash.stdout }}
+          {{ compose_site_canonical | default('') | quote }}
+        executable: python3
+
+  always:
+    - name: Remove staging space for {{ compose_site }}
+      ansible.builtin.file:
+        path: "{{ compose_site_stage.path }}"
+        state: absent
+      when: compose_site_stage.path is defined

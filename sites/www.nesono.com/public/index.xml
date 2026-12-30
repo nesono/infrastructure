@@ -10,7 +10,7 @@ Don’t describe what you did — describe what the product can do now&lt;/li&gt
 &lt;li&gt;After the session, create a read-only snapshot of the page (e.g. weekly, with a date in the title)&lt;/li&gt;
 &lt;/ul&gt;
 &lt;p&gt;That’s it.&lt;/p&gt;
-&lt;p&gt;You end up with:&lt;/p&gt;</description></item><item><title>Jira Deprecation Automation</title><link>https://www.nesono.com/blog/jira_deprecation_automation/</link><pubDate>Mon, 06 Apr 2026 22:52:11 +0200</pubDate><guid>https://www.nesono.com/blog/jira_deprecation_automation/</guid><description>&lt;p&gt;Software projects have the tendency to always grow out of proportion and most often
+&lt;p&gt;You end up with:&lt;/p&gt;</description></item><item><title>Jira Deprecation Automation</title><link>https://www.nesono.com/blog/jira_deprecation_automation/</link><pubDate>Mon, 06 Apr 2026 22:52:11 +0200</pubDate><guid>https://www.nesono.com/blog/jira_deprecation_automation/</guid><description>&lt;p&gt;Software projects have the tendency to grow out of proportion and most often
 become hard to manage because of all the other tickets.
 While this Jira automation is not a replacement for regular clean-ups and
 refinements of your tickets, it definitely helped us to keep the clutter in the

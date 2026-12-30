@@ -34,8 +34,6 @@
     - borgmatic/borg_config
     - borgmatic/cache
     - docker-gen/templates
-    - www_nesono_com_data
-    - katja_issing_link_data
     - prometheus_etc
     - fail2ban_data
     - fail2ban_config
@@ -461,35 +459,26 @@
     mode: "0755"
   tags: [hot_compose]
 
-- name: Copy mail server help page
-  ansible.builtin.copy:
-    src: mail.nesono.com/
-    dest: /svc/volumes/mail_nesono_com_data/
-    owner: 0
-    group: 0
-    directory_mode: "0755"
-    mode: "0644"
-  tags: [hot_compose, mail_nesono_com]
-
-- name: Copy the.issing.link website
-  ansible.builtin.copy:
-    src: the.issing.link/
-    dest: /svc/volumes/the_issing_link_data/
-    owner: 0
-    group: 0
-    directory_mode: "0755"
-    mode: "0644"
+- name: Publish the.issing.link
+  ansible.builtin.import_tasks: static_site.yaml
+  vars:
+    compose_site: the.issing.link
+    compose_site_source: "{{ role_path }}/files/the.issing.link"
   tags: [hot_compose, static_sites, the_issing_link]
 
-- name: Copy katja.issing.link website
-  ansible.builtin.copy:
-    src: katja.issing.link/
-    dest: /svc/volumes/katja_issing_link_data/
-    owner: 0
-    group: 0
-    directory_mode: "0755"
-    mode: "0644"
+- name: Publish katja.issing.link
+  ansible.builtin.import_tasks: static_site.yaml
+  vars:
+    compose_site: katja.issing.link
+    compose_site_source: "{{ role_path }}/files/katja.issing.link"
   tags: [hot_compose, static_sites, katja_issing_link]
+
+- name: Publish mail.nesono.com
+  ansible.builtin.import_tasks: static_site.yaml
+  vars:
+    compose_site: mail.nesono.com
+    compose_site_source: "{{ role_path }}/files/mail.nesono.com"
+  tags: [hot_compose, static_sites, mail_nesono_com]
 
 - name: Build www.nesono.com on the controller
   ansible.builtin.command:
@@ -502,35 +491,27 @@
   changed_when: false
   tags: [static_sites, www_nesono_com]
 
-- name: Check the local homepage before mirroring www.nesono.com
+- name: Publish www.nesono.com
+  ansible.builtin.import_tasks: static_site.yaml
   vars:
-    homepage: "{{ playbook_dir }}/sites/www.nesono.com/public/index.html"
-  ansible.builtin.assert:
-    that:
-      - homepage is file
-      - "'rel=canonical href=https://www.nesono.com/' in lookup('ansible.builtin.file', homepage)"
-      - "'livereload.js' not in lookup('ansible.builtin.file', homepage)"
-    fail_msg: The rebuilt homepage is missing or invalid. Stop any disk-based Hugo preview and retry.
+    compose_site: www.nesono.com
+    compose_site_canonical: https://www.nesono.com/
+    compose_site_source: "{{ playbook_dir }}/sites/www.nesono.com/public"
   tags: [static_sites, www_nesono_com]
 
-- name: Synchronize www.nesono.com website
-  ansible.posix.synchronize:
-    src: "{{ playbook_dir }}/sites/www.nesono.com/public/"
-    dest: "{{ www_nesono_com_root | default('/svc/volumes/www_nesono_com_data/') }}"
-    archive: false
-    recursive: true
-    checksum: true
-    perms: true
-    verify_host: true
-    delete: true
-    rsync_opts:
-      - --chmod=Du=rwx,Dgo=rx,Fu=rw,Fgo=r
-  register: compose_www_sync
-  # macOS openrsync lists timestamp-only differences even when no data is sent.
-  changed_when: >-
-    compose_www_sync.stdout_lines | default([]) |
-    reject('match', '^[.]f[.][.]T[.][.][.][.] ') | list | length > 0
-  tags: [static_sites, www_nesono_com]
+- name: Check for the independently deployed Hugo site before changing mounts
+  ansible.builtin.stat:
+    path: "{{ compose_sites_root }}/www.nesono.com/html/index.html"
+    get_checksum: false
+  register: compose_www_home
+  tags: [hot_compose]
+
+- name: Require a published Hugo release before updating Compose
+  ansible.builtin.assert:
+    that: compose_www_home.stat.isreg | default(false)
+    fail_msg: Deploy the www_nesono_com tag before updating Compose mounts.
+  when: not ansible_check_mode
+  tags: [hot_compose]
 
 - name: Copy Docker Compose yaml
   ansible.builtin.copy:

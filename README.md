@@ -130,7 +130,8 @@ host setup or start the services.
 
 ### Routine deployment to an existing server
 
-Once the server has been provisioned, apply service configuration changes with:
+On an existing server, complete the [one-time mount migration](#one-time-mount-migration)
+before the first `hot_compose` run with this layout. Then apply service configuration changes with:
 
 ```sh
 ansible-playbook -i production/hosts green_nesono.yml --tags hot_compose
@@ -152,7 +153,7 @@ update command.
 | Tag | Scope |
 | --- | --- |
 | `hot_compose` | Routine configuration and Compose deployment |
-| `static_sites` | Deploy the.issing.link, katja.issing.link and www.nesono.com only |
+| `static_sites` | Publish all four static sites without reconciling Compose |
 | `provision` | Initial directories, secret copies, and selected configuration; does not include all deployment tasks |
 | `compose` | The entire Compose role, including provisioning tasks |
 
@@ -163,64 +164,106 @@ the freshly installed server or rebuild the existing installation.
 
 ### Static sites
 
-On a provisioned server, `static_sites` runs the same tasks as
-`the_issing_link`, `katja_issing_link` and `www_nesono_com` together.
-It skips the mail help page and does not reconcile Compose services.
-Use any one of those tags to deploy just that site.
+Use `static_sites` for all four sites or select one tag. The first three
+also run during `hot_compose`. Site tags alone never restart containers.
 
-From the repository root, follow the [www.nesono.com prerequisites](#wwwnesonocom)
-and stop any disk-based Hugo preview. Check mode rebuilds local `public/`
-and leaves the server unchanged.
+| Site and source | Tag and Compose service |
+| --- | --- |
+| [the.issing.link](roles/compose/files/the.issing.link) | `the_issing_link` |
+| [katja.issing.link](roles/compose/files/katja.issing.link) | `katja_issing_link` |
+| [mail.nesono.com](roles/compose/files/mail.nesono.com) | `mail_nesono_com` |
+| [www.nesono.com](#wwwnesonocom) | `www_nesono_com` |
+
+Install the pinned collections with `ansible-galaxy collection install -r requirements.yml`.
+Use Python 3.9+ and rsync on both machines, production root SSH access with a
+verified host key, and the [Hugo prerequisites](#wwwnesonocom) for www.
+From the repository root, preview the selected sites first. Check mode rebuilds
+local Hugo output and compares file names and contents without writing releases
+on the server. Review local source changes and stop on unexpected results.
 
 ```sh
 ansible-playbook -i production/hosts green_nesono.yml --tags static_sites --check --diff
 ```
 
-Stop on unexpected changes or deletions. Back up all three web roots outside
-the served directories before deploying. Only www.nesono.com deletes stale
-files. The sites update in sequence, so if a later task fails, check earlier
-sites and restore affected directories as described below.
+To test locally with Docker running, run `bash tests/static_sites.sh` from
+the repository root. It uses temporary web roots and a disposable Nginx
+container. It deploys edits to a copy of the.issing.link, rejects a missing
+stylesheet, verifies a third release and checks rollback over HTTP.
+
+**Production.** Back up the current sites first. On the server, record the
+current link for each migrated site before publishing. For example, run
+`readlink /svc/volumes/static_sites/the.issing.link/html`. The following
+command runs on the controller and publishes one site at a time. On an
+unmigrated server it prepares the new roots for the migration below.
 
 ```sh
 ansible-playbook -i production/hosts green_nesono.yml --tags static_sites
 ```
 
-### Mail help page
+For each changed site Ansible transfers a fresh copy under
+`/svc/volumes/static_sites/<hostname>/`. It validates the homepage and
+referenced local assets and compares the staged files with the controller.
+A relative `html` symlink switches atomically to the validated release.
+Nginx sees that link inside a read-only parent mount. Files omitted from
+the new release disappear from the served tree. Each successful switch keeps
+the preceding release for rollback and prunes older managed releases for that
+site. Keep backups outside these directories. A validation failure preserves
+both releases. Sites already published in the same run stay updated.
 
-Edit [index.html](roles/compose/files/mail.nesono.com/index.html) and deploy
-with `hot_compose` as described above. Nginx reads the directory directly.
-Ansible copies files without removing obsolete ones.
-
-### the.issing.link
-
-Edit the [site files](roles/compose/files/the.issing.link) here. They are a
-[snapshot of the upstream site](https://github.com/nesono/the.issing.link/tree/1fcb63327afd7352e6836d0c5a4c1c9161229ecd).
-The page uses the SVG favicon and system fonts. Deploy with [hot_compose](#routine-deployment-to-an-existing-server).
-Ansible overwrites matching files in `/svc/volumes/the_issing_link_data`
-without deleting other files. Nginx serves that directory read-only.
-
-Before the first rollout, back up the directory outside the web root on the
-server. To roll back, restore the saved files there and remove only files
-introduced by the rollout. Revert the site change before redeploying.
-
-### katja.issing.link
-
-Edit the [notice and SVG icon](roles/compose/files/katja.issing.link).
-The existing Nginx service reads `/svc/volumes/katja_issing_link_data` directly.
-Routine `hot_compose` runs include the site. On a provisioned host, preview
-and deploy just this directory from the repository root with production SSH access.
+After a switch, compare the homepage and assets over HTTPS. For example,
+from the repository root run
 
 ```sh
-ansible-playbook -i production/hosts green_nesono.yml --tags katja_issing_link --check
-ansible-playbook -i production/hosts green_nesono.yml --tags katja_issing_link
-curl -fsS https://katja.issing.link/ | cmp - roles/compose/files/katja.issing.link/index.html
-curl -fsS https://katja.issing.link/favicon.svg | cmp - roles/compose/files/katja.issing.link/favicon.svg
+curl -fsS https://the.issing.link/ | cmp - roles/compose/files/the.issing.link/index.html
+curl -fsS https://the.issing.link/style.css | cmp - roles/compose/files/the.issing.link/style.css
 ```
 
-Stop on unexpected changes. Before the first rollout, save a copy of the
-directory outside the web root. For rollback restore overwritten files from
-that copy and remove only newly introduced files. Later rollbacks can redeploy
-the previous site files with the same tag. Ansible leaves older assets in place.
+If verification fails, stop deployments. In the affected site's directory
+on the server, set `previous` to the relative directory name recorded above.
+Confirm the release still exists and switch back. Verify the page and assets
+again before resuming deployments. For the first migration use the saved
+Compose configuration below instead.
+
+```sh
+test -f "$previous/index.html" && ln -s "$previous" html.rollback && mv -Tf html.rollback html
+```
+
+#### One-time mount migration
+
+The old containers bind the document roots directly. Replacing a host link
+cannot switch those mounts. Prepare all four releases first. Keep the old
+`/svc/volumes/*_data` directories, named volumes and Compose configuration
+until verification succeeds. Pause other Compose deployments during migration.
+
+From the repository root, upload the new Compose file alongside the existing
+one after reviewing the diff.
+
+```sh
+ansible -i production/hosts green -m ansible.builtin.copy -a 'src=roles/compose/files/docker-compose.yaml dest=/svc/volumes/docker-compose/sites.yaml mode=0644'
+```
+
+On the server, start with the.issing.link. Review the config and dry run.
+Stop if another service would change or the release is missing.
+
+```sh
+cd /svc/volumes/docker-compose
+cp -p docker-compose.yaml docker-compose.before-sites.yaml
+docker compose -f sites.yaml config --quiet
+test -s /svc/volumes/static_sites/the.issing.link/html/index.html
+docker compose -f sites.yaml --dry-run up -d --no-deps the_issing_link
+```
+
+Recreate only this Nginx container. A brief interruption is possible.
+
+```sh
+docker compose -f sites.yaml up --wait --no-deps the_issing_link
+```
+
+Verify HTTPS before repeating for the other three services in the table.
+After all pass, run `mv sites.yaml docker-compose.yaml` in the same server
+directory. To undo migration, restore the saved Compose file and run
+`docker compose up --wait --no-deps the_issing_link` for each migrated service,
+substituting the service name. Verify the old pages before resuming automation.
 
 ### www.nesono.com
 
@@ -253,31 +296,15 @@ files in `public/`, run this from the repository root and stop with Ctrl+C.
 hugo server --source sites/www.nesono.com --renderToMemory
 ```
 
-Routine `hot_compose` runs skip this site. Install the pinned collections
-with `ansible-galaxy collection install -r requirements.yml`. The controller
-and server both need `rsync` (included in the common role on new hosts).
-Use SSH key or agent access to the production root account with a verified
-host key. Stop any disk-based Hugo preview before deploying. **Deployment deletes files in the server web root that are absent
-from `public/`.** Review the dry run and stop on unexpected deletions,
-local preview output or errors.
+Routine `hot_compose` runs skip the Hugo build and require an existing
+release. Stop any disk-based preview before deploying. Follow the
+[static site procedure](#static-sites) with `--tags www_nesono_com` and verify
+the production output from the repository root.
 
 ```sh
-ansible-playbook -i production/hosts green_nesono.yml --tags www_nesono_com --check --diff
-```
-
-Before deploying, back up `/svc/volumes/www_nesono_com_data/` outside the
-web root on the server. Ansible uses rsync checksums to skip unchanged
-content even after a rebuild. Nginx serves the directory directly.
-
-```sh
-ansible-playbook -i production/hosts green_nesono.yml --tags www_nesono_com
 curl -fsS https://www.nesono.com/ | cmp - sites/www.nesono.com/public/index.html
 curl -fsS https://www.nesono.com/favicon.svg | cmp - sites/www.nesono.com/public/favicon.svg
 ```
-
-If verification fails, stop and restore the backup into the same directory.
-Remove only files added by this deployment. Revert the source and generated
-changes together before the next deployment.
 
 ### Secrets
 
